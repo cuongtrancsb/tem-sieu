@@ -61,6 +61,7 @@ textarea{width:100%;box-sizing:border-box}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1d4f91">
 <meta name="robots" content="noindex">
+<style>#xoay{display:none}@media screen and (orientation:portrait) and (max-width:600px){html.cai #xoay{display:flex}}#xoay{position:fixed;inset:0;z-index:99;background:#1d4f91;color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:20px;font-weight:600}</style>
 </head>
 <body>
 <h1>Cấp số tem, siêu theo lịch bay <span id="tieude"></span></h1>
@@ -846,6 +847,8 @@ ${o14.map(v=>'<td>'+v+'</td>').join('')}<td class="ct">${ct}</td></tr>`;
   veNgay(); ve();
 }
 </script>
+<div id="xoay">Xoay ngang điện thoại để xem bảng.<br>Không xoay được thì tắt khóa xoay màn hình.</div>
+<script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('cai');</script>
 <script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

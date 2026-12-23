@@ -1,5 +1,5 @@
 // Lưu sẵn mọi file vào máy để mất mạng vẫn chạy. Đổi nội dung thì tên bản đổi, máy tự tải lại.
-const BAN = 'temsieu-8f40dae9310c';
+const BAN = 'temsieu-1d01b30a794d';
 const TEP = ["./", "index.html", "TEM_SIEU_DOC_ANH.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener('install', e => e.waitUntil(caches.open(BAN)
   .then(c => c.addAll(TEP.map(t => new Request(t, {cache: 'reload'})))).then(() => self.skipWaiting())));
