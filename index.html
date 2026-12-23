@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cấp số tem, siêu theo lịch bay</title>
+<style>
+body{font:14px/1.4 "Segoe UI",Arial,sans-serif;margin:12px;color:#111}
+h1{font-size:18px;margin:0 0 8px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}
+.bar label{display:flex;flex-direction:column;font-size:12px;color:#444}
+input,select,button{font:inherit;padding:4px 6px}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #999;padding:3px 5px;text-align:center;vertical-align:top}
+th{background:#eee;font-size:12px}
+td.ct{text-align:left;font-size:12px}
+tr.bo td{color:#888;background:#fafafa}
+tr.canh td{background:#fff3c4}
+#tong{margin:8px 0;font-weight:600}
+#loi{color:#b00020;font-weight:600}
+details{margin-top:12px}
+details input{width:52px}
+@media screen{ #bang.gon .ct{display:none} }
+th.nhom{background:#dde6f3}
+@media screen and (max-width:1100px){
+  body{font-size:12px;margin:4px}
+  h1{font-size:14px;margin:0 0 4px}
+  .bar{gap:6px;margin-bottom:4px}
+  .bar label{font-size:11px}
+  #file{width:150px}
+  #tem,#sieu{width:74px}
+  th,td{padding:2px 3px}
+  th{font-size:11px}
+  #bang thead{position:sticky;top:0}
+  td{white-space:nowrap}
+  td.ct{white-space:normal;font-size:11px}
+  td select{padding:2px 0;max-width:92px}
+  td div{white-space:normal;font-size:10px}
+  #bang{display:table}
+}
+tr.sua td{background:#e8f1ff}
+td input{width:2.6em;font:inherit;text-align:center;border:1px solid transparent;background:transparent;padding:1px 0}
+td input:hover,td input:focus{border-color:#4a7bd0;background:#fff}
+textarea{width:100%;box-sizing:border-box}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  .khongin,details,tr.bo,.ct{display:none}
+  body{font-size:11px;margin:0}
+  th,td{padding:2px 3px}
+  th{font-size:10px}
+  td{white-space:nowrap}
+  select{border:0;appearance:none;padding:0}
+  tr.canh td,tr.sua td{background:none}
+  td input{border:0;padding:0}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Tem siêu">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1d4f91">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<h1>Cấp số tem, siêu theo lịch bay <span id="tieude"></span></h1>
+<div class="bar khongin">
+  <label>1. File lịch bay (.xlsx)<input type="file" id="file" accept=".xlsx"></label>
+  <label>2. Ngày bay<select id="ngay"></select></label>
+  <label>3. Số tem đầu tiên<input id="tem" inputmode="numeric" size="9"></label>
+  <label>4. Số siêu đầu tiên<input id="sieu" inputmode="numeric" size="9"></label>
+  <label>Thứ tự cấp số<select id="thutu"><option value="gio">Theo giờ bay</option><option value="file">Theo thứ tự trong file</option></select></label>
+  <label>Hiện cả chuyến về<input type="checkbox" id="hienve"></label>
+  <label>Chi tiết<input type="checkbox" id="chitiet"></label>
+  <label>Gõ đè số tem, siêu<input type="checkbox" id="suatay"></label>
+  <button id="in">In</button>
+  <button id="csv">Tải bảng (.csv)</button>
+</div>
+<div class="bar khongin">
+  <label>SU: số chuyến<input id="soSu" inputmode="numeric" size="3"></label>
+  <button id="apsu">Áp dụng</button>
+  <span id="baosu"></span>
+</div>
+<details class="khongin">
+  <summary>Thêm chuyến: dán order Sun, hoặc tự nhập</summary>
+  <p><b>Đọc từ ảnh chụp bảng order:</b> <input type="file" id="anhSun" accept="image/*"> (máy tính: chụp màn hình rồi bấm Ctrl+V cũng được)</p>
+  <div id="xemAnh"></div>
+  <p><textarea id="sun" rows="5" placeholder="Bôi đen bảng trong email Catering Order của Sun, chép rồi dán vào đây"></textarea>
+  <button id="docsun">Đọc order Sun</button></p>
+  <p>Chuyến tự nhập: <input type="date" id="tayNgay"> <input id="tayGio" type="time"> <input id="tayFlt" placeholder="Số hiệu" size="8"> <input id="tayChang" placeholder="Đến: PUS" size="9"> <button id="themtay">Thêm chuyến</button></p>
+  <div id="baothem"></div>
+</details>
+<div id="loi"></div>
+<div id="tong"></div>
+<table id="bang"></table>
+<details class="khongin">
+  <summary>Bảng định mức (sửa được, máy tự nhớ)</summary>
+  <p>Đổi số ở đây thì bảng trên tính lại ngay. Riêng Đồ uống: CONT và Dụng cụ: 1/1, 1/2, CONT, thiết bị khác chỉ hiện trên bảng; tem và siêu dụng cụ lấy theo cột "Dụng cụ: tem", "Dụng cụ: siêu".</p>
+  <table id="dinhmuc"></table>
+  <p>Suối 350ml chuyến Nga nhỏ: trên <input id="nguong" inputmode="numeric"> chai thì thêm 1 tem, không siêu. </p>
+  <p>Thùng xốp theo order: chuyến nào có cũng tính, mỗi thùng 1 tem, không siêu.</p>
+  <p>Suối order chuyến QN lớn, QN nhỏ, Hàn: đủ mỗi lốc 24 chai thì 1 tem, không siêu; chai lẻ bỏ vào bị order.</p>
+  <p>Bị order: chuyến QN lớn, QN nhỏ, Hàn có món order hoặc chai suối lẻ thì dụng cụ thêm 1 tem 1 siêu.</p>
+  <p>Nga lớn, NQZ: mỗi chuyến thêm 5 thiết bị khác ở đồ uống = 10 tem, không siêu.</p>
+  <p>Order là các cột màu trong file (macca, rượu vang, chăn, suối 350ml, hạt điều, Pocky, khoai tây, xoài, suối TV 1,5 lít). Máy đang tính: QN lớn, QN nhỏ, Hàn có món order (trừ chăn) thì thêm 1 bị order và tính suối theo lốc; chăn order chỉ tính cho Hàn; Nga nhỏ mới tính suối (trên mốc thì thêm 1 tem), chưa có bị order; Nga lớn, NQZ, Trung Quốc không tính order.</p>
+  <p>SU: gõ số chuyến trong ngày, bấm Áp dụng, rồi chọn tên chuyến ở từng dòng. Mỗi chuyến SU luôn cộng thêm 3 xe 1/1 (6 tem, 6 siêu) ở cột 1/1 đồ uống, ngoài số trong bảng định mức. Thứ tự cấp số: Vietjet, rồi SU, rồi Sun.</p>
+  <p>Sun: Config có J8 lấy cột Có C, không có J8 lấy cột Không C. Config Y236 thêm 4 thiết bị khác ở đồ uống = 8 tem, không siêu. Quy đổi: xe 1/1 = 2 tem 2 siêu; xe 1/2, cont, rổ = 1 tem 1 siêu.</p>
+  <p>Night stop (chuyến về ghi NIGHTSTOP): mỗi chuyến 1 tem 1 siêu, nằm ở dụng cụ / thiết bị khác, cấp số sau các chuyến đi của Vietjet, trước SU.</p>
+  <p>Loại chuyến đã chọn tay được nhớ lại lần sau; đổi loại thì số sửa tay của chuyến đó bị bỏ.</p>
+  <p>Sửa số: bấm thẳng vào ô số trên bảng rồi gõ, tem và siêu tự đổi theo. Xe 1/1 = 2 tem 2 siêu; xe 1/2, CONT, thiết bị khác của dụng cụ = 1 tem 1 siêu; thiết bị khác của đồ uống = 1 tem không siêu (Sun, Nga lớn, NQZ: 2 tem); chăn = 1 tem. Gõ 0 là bỏ; xóa trắng ô vừa sửa là trả về số máy tính. Muốn gõ thẳng số tem, siêu thì tích ô "Gõ đè số tem, siêu". Chuyến tự nhập và số sửa tay được máy nhớ.</p>
+  <button id="macdinh">Trả về định mức gốc</button>
+</details>
+
+<script>
+// ===== PHẦN TÍNH (không đụng giao diện) =====
+// x11, x12: số xe đồ uống đầu ngày; d11, d12: khi đổi tổ
+const MAC_DINH = {
+  NGA_LON:    {ten:'Nga lớn',     x11:10, x12:13, d11:10, d12:13, dcTem:11, dcSieu:10, chan:6},
+  NQZ:        {ten:'NQZ',         x11:14, x12:11, d11:14, d12:11, dcTem:9,  dcSieu:7,  chan:6},
+  QN_LON:     {ten:'QN lớn',      x11:9,  x12:1,  d11:9,  d12:1,  dcTem:4,  dcSieu:4,  chan:0},
+  NGA_NHO:    {ten:'Nga nhỏ',     x11:7,  x12:1,  d11:7,  d12:1,  dcTem:8,  dcSieu:8,  chan:0},
+  TRUNG_NHIEU:{ten:'Trung nhiều', x11:4,  x12:1,  d11:4,  d12:1,  dcTem:2,  dcSieu:2,  chan:0},
+  TRUNG_IT:   {ten:'Trung ít',    x11:5,  x12:2,  d11:5,  d12:1,  dcTem:1,  dcSieu:1,  chan:0},
+  HAN:        {ten:'Hàn',         x11:3,  x12:1,  d11:3,  d12:0,  dcTem:1,  dcSieu:1,  chan:0},
+  QN_NHO:     {ten:'QN nhỏ',      x11:3,  x12:1,  d11:3,  d12:0,  dcTem:1,  dcSieu:1,  chan:0},
+  // Sun: C = Config có J8 (cột Có C), K = không J8 (cột Không C)
+  SUN_29_K:   {ten:'Sun 2953/2957 không C', x11:2, x12:1, d11:2, d12:1, dcC11:0, dcC12:0, dcCont:2, dcKhac:0, dcTem:2, dcSieu:2, chan:0},
+  SUN_29_C:   {ten:'Sun 2953/2957 có C',    x11:2, x12:2, d11:2, d12:2, dcC11:2, dcC12:0, dcCont:0, dcKhac:0, dcTem:4, dcSieu:4, chan:0},
+  SUN_22_K:   {ten:'Sun 2204 không C',      x11:2, x12:1, d11:2, d12:1, dcC11:0, dcC12:0, dcCont:2, dcKhac:0, dcTem:2, dcSieu:2, chan:0},
+  SUN_22_C:   {ten:'Sun 2204 có C',         x11:2, x12:2, d11:2, d12:2, dcC11:2, dcC12:0, dcCont:0, dcKhac:0, dcTem:4, dcSieu:4, chan:0},
+  SUN_11_K:   {ten:'Sun 11xx không C',      x11:0, x12:1, d11:0, d12:1, dcC11:1, dcC12:1, dcCont:0, dcKhac:1, dcTem:4, dcSieu:4, chan:0},
+  SUN_11_C:   {ten:'Sun 11xx có C',         x11:1, x12:1, d11:1, d12:1, dcC11:2, dcC12:0, dcCont:0, dcKhac:1, dcTem:5, dcSieu:5, chan:0},
+  // SU: không có file order. H = xe 1/2. Số ở đây là theo bảng, chưa gồm 3 xe 1/1 cộng thêm
+  SU_831:     {ten:'SU 831/837',  x11:0,  x12:2,  d11:0,  d12:2,  dcC11:0, dcC12:5, dcCont:0, dcKhac:0, dcTem:5, dcSieu:5, chan:0},
+  SU_295:     {ten:'SU 295/299',  x11:0,  x12:2,  d11:0,  d12:2,  dcC11:0, dcC12:4, dcCont:0, dcKhac:0, dcTem:4, dcSieu:4, chan:0},
+  SU_841:     {ten:'SU 841',      x11:0,  x12:1,  d11:0,  d12:1,  dcC11:0, dcC12:3, dcCont:0, dcKhac:0, dcTem:3, dcSieu:3, chan:0},
+  SU_833:     {ten:'SU 833',      x11:0,  x12:1,  d11:0,  d12:1,  dcC11:0, dcC12:5, dcCont:0, dcKhac:0, dcTem:5, dcSieu:5, chan:0},
+  NIGHT:      {ten:'Night stop',  x11:0,  x12:0,  d11:0,  d12:0,  dcTem:1,  dcSieu:1,  chan:0},
+  TAY:        {ten:'Tự nhập',     x11:0,  x12:0,  d11:0,  d12:0,  dcTem:0,  dcSieu:0,  chan:0},
+};
+const laNight = f=>/night\s*stop/i.test(f.type||'');   // chuyến nằm đêm: 1 tem 1 siêu
+const SUN_CHUA_KIEM = ['SUN_29_C','SUN_22_K','SUN_22_C','SUN_11_C'];   // chưa đối chiếu được với sổ seal
+function loaiSun(flt, coC){
+  const n = (String(flt).match(/^9G\s?(\d+)/i)||[])[1];
+  const nhom = ['2953','2957'].includes(n) ? '29' : n==='2204' ? '22' : ['1142','1144','1147','1154','1156','1158'].includes(n) ? '11' : '';
+  return nhom ? 'SUN_'+nhom+(coC?'_C':'_K') : '';
+}
+const XE11_SU = 3;   // mỗi chuyến SU luôn thêm 3 xe 1/1
+const SU_CHUYEN = {831:'SU_831', 837:'SU_831', 295:'SU_295', 299:'SU_295', 841:'SU_841', 833:'SU_833'};
+const SU_THU_TU = [831,837,295,299,841,833];   // thứ tự như bảng định mức
+const loaiSu = flt=>SU_CHUYEN[(String(flt).match(/^SU\s?(\d+)$/i)||[])[1]] || '';
+// Đọc chữ dán từ email Catering Order của Sun: mỗi số hiệu 9G mở đầu một dòng chuyến
+function docSun(chu, ngayMacDinh){
+  const ds = [], thieu = [], dau = [...chu.matchAll(/9G[ \t]?(\d{3,4})(?!\d)/gi)];
+  dau.forEach((m,i)=>{
+    const flt = '9G'+m[1];
+    const d = chu.slice(m.index+m[0].length, i+1<dau.length ? dau[i+1].index : chu.length);
+    const chang = d.match(/(?<![A-Z])([A-Z]{3})\s*[-–]\s*([A-Z]{3})(?![A-Z])/);
+    if(!chang){ thieu.push(flt+': không thấy chặng, bỏ qua'); return; }
+    const iso = d.match(/(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/), vn = d.match(/(?<!\d)(\d{1,2})\/(\d{1,2})\/(\d{4})(?!\d)/);
+    let ngay = iso ? iso[1]+'-'+iso[2]+'-'+iso[3] : vn ? vn[3]+'-'+vn[2].padStart(2,'0')+'-'+vn[1].padStart(2,'0') : '';
+    if(!ngay){
+      if(!ngayMacDinh){ thieu.push(flt+': không đọc được ngày, bỏ qua'); return; }
+      ngay = ngayMacDinh; thieu.push(flt+': không đọc được ngày, tạm lấy ngày đang chọn');
+    }
+    const gio = d.match(/(?<!\d)(\d{1,2}):(\d{2})(?!\d)/);
+    const cf = d.match(/(?<![A-Z])(J8\s*)?Y\s?(\d{3})(?!\d)/i);   // cụm config đầu tiên, bỏ qua chữ ghi chú phía sau
+    const j8 = !!(cf && cf[1]), y = cf && ['', cf[2]];
+    if(ds.some(x=>x.ngay===ngay && x.flt===flt)){ thieu.push(flt+': xuất hiện hai lần, giữ bản đầu'); return; }
+    ds.push({nguon:'sun', ngay, flt, ac:'', dep:chang[1], arr:chang[2], gio: gio ? gio[1].padStart(2,'0')+':'+gio[2] : '',
+      amenity: [j8?'J8':'', y?'Y'+y[1]:''].filter(Boolean).join(' '), type:'', coC:j8, coY:!!y, tbk: y && y[1]==='236' ? 4 : 0,
+      suoi:0, xop:0, chanOrder:0, coKhac:false});
+  });
+  return {ds, thieu};
+}
+// Số sửa tay đè lên số máy tính. du0..du3, dc0..dc3: C11, C12, CONT, thiết bị khác
+function apSua(k, sua, moiKhac){   // moiKhac: số tem của 1 thiết bị khác ở đồ uống (Sun 2, còn lại 1)
+  if(!k || !sua || !Object.keys(sua).length) return k;
+  const co = (...ten)=>ten.some(t=>sua[t]!==undefined);
+  const du = k.tb.du.map((v,i)=>sua['du'+i] ?? v), dc = k.tb.dc.map((v,i)=>sua['dc'+i] ?? v);
+  const chan = sua.chan ?? k.tb.chan;
+  const trongDu = m=>!['Dụng cụ','Chăn','Chăn order'].includes(m.ten);
+  const nhom = (ten, loc, coSua, temMoi, sieuMoi)=>{
+    const cu = k.muc.filter(loc);
+    if(!coSua) return cu;
+    const tem = temMoi(cu.reduce((n,m)=>n+m.tem,0)), sieu = sieuMoi(cu.reduce((n,m)=>n+m.sieu,0));
+    return tem>0 || sieu>0 ? [{ten,tem,sieu}] : [];
+  };
+  // số lượng đổi bao nhiêu thì tem, siêu đổi theo: xe 1/1 = 2+2; xe 1/2, cont = 1+1
+  const lech = (moi,cu,i)=>moi[i]-cu[i];
+  const xeDu = 2*lech(du,k.tb.du,0) + lech(du,k.tb.du,1) + lech(du,k.tb.du,2);
+  const xeDc = 2*lech(dc,k.tb.dc,0) + lech(dc,k.tb.dc,1) + lech(dc,k.tb.dc,2) + lech(dc,k.tb.dc,3);
+  const d3 = lech(du,k.tb.du,3), le = Math.max(0, k.tb.du[3]-(k.tb.khac||0));
+  const khacDu = d3>=0 ? (moiKhac||1)*d3 : -(Math.min(-d3,le) + (moiKhac||1)*Math.max(0,-d3-le));   // đồ uống / thiết bị khác: chỉ tem, không siêu
+  const muc = [
+    ...nhom('Đồ uống', trongDu, co('du0','du1','du2','du3','duTem','duSieu'), c=>sua.duTem ?? Math.max(0,c+xeDu+khacDu), c=>sua.duSieu ?? Math.max(0,c+xeDu)),
+    ...nhom('Dụng cụ', m=>m.ten==='Dụng cụ', co('dc0','dc1','dc2','dc3','dcTem','dcSieu'), c=>sua.dcTem ?? Math.max(0,c+xeDc), c=>sua.dcSieu ?? Math.max(0,c+xeDc)),
+    ...nhom('Chăn', m=>m.ten==='Chăn'||m.ten==='Chăn order', co('chan'), ()=>chan, c=>c),
+  ].map(m=>({...m}));
+  return {x11:du[0], x12:du[1], muc, tb:{du, dc, chan, khac:k.tb.khac}};
+}
+const NGUONG_SUOI = 220;
+const LOC_SUOI = 24;
+const SUOI_THEO_LOC = ['QN_LON','QN_NHO','HAN'];
+const THEM_KHAC = {NGA_LON:5, NQZ:5};   // thiết bị khác đồ uống cố định, mỗi cái 2 tem, không siêu
+
+function maAmenity(a){ return String(a ?? '').split('+').map(s=>parseInt(s,10)).filter(n=>!isNaN(n)); }
+function phanLoai(a){
+  const m = maAmenity(a), co = (...x)=>x.some(v=>m.includes(v));
+  if(co(10,11)) return 'QN_LON';
+  if(co(14)) return 'NGA_LON';
+  if(co(13)) return 'NQZ';
+  if(co(7)) return 'NGA_NHO';
+  if(co(5)) return 'HAN';
+  if(co(6)) return 'TRUNG_NHIEU';
+  if(co(4)) return 'TRUNG_IT';
+  if(co(1,2,3,8,16)) return 'QN_NHO';
+  return '';
+}
+
+// Trả về các mục của 1 chuyến theo đúng thứ tự cấp số: đồ uống, dụng cụ, chăn
+function mucCuaChuyen(f, loai, doiTo, dm, nguong){
+  const r = dm[loai];
+  if(!r) return null;
+  const x11 = (doiTo ? r.d11 : r.x11) + (/^SU_/.test(loai) ? XE11_SU : 0), x12 = doiTo ? r.d12 : r.x12;
+  const muc = [];
+  const them = (ten,tem,sieu)=>{ if(tem>0 || sieu>0) muc.push({ten,tem,sieu}); };
+  them('Đồ uống', 2*x11+x12, 2*x11+x12);
+  const khac = (f.tbk||0) + (THEM_KHAC[loai]||0);
+  them('Thiết bị khác', 2*khac, 0);   // Sun Y236, Nga lớn, NQZ: mỗi thiết bị 2 tem
+  if(loai==='NGA_NHO' && f.suoi > nguong) them('Suối', 1, 0);
+  if(SUOI_THEO_LOC.includes(loai)) them('Suối lốc', Math.floor(f.suoi/LOC_SUOI), 0);
+  them('Thùng xốp', f.xop, 0);
+  // bị order (1 tem 1 siêu): có món order khác hoặc chai suối lẻ; chỉ QN lớn, QN nhỏ, Hàn
+  const bi = SUOI_THEO_LOC.includes(loai) && (f.coKhac || f.suoi % LOC_SUOI > 0) ? 1 : 0;
+  const n = bi + (loai==='QN_NHO' ? maAmenity(f.amenity).length : 0);
+  them('Dụng cụ', r.dcTem+n, r.dcSieu+n);
+  them('Chăn', r.chan, 0);
+  if(loai==='HAN' && f.chanOrder>0) them('Chăn order', 1, 0);
+  // Số thiết bị theo 3 nhóm, thứ tự: C11, C12, CONT, thiết bị khác (đúng cột sổ bàn giao seal)
+  const soTem = ten=>muc.filter(m=>ten.includes(m.ten)).reduce((n,m)=>n+m.tem,0);
+  const tb = {
+    du: [x11, x12, r.duCont||0, soTem(['Suối','Suối lốc','Thùng xốp'])+khac],
+    dc: [r.dcC11||0, r.dcC12||0, r.dcCont||0, r.dcKhac ?? soTem(['Dụng cụ'])],
+    chan: soTem(['Chăn','Chăn order']),
+  };
+  tb.khac = khac;
+  return {x11, x12, muc, tb};
+}
+
+// Nối số liên tục qua các chuyến; chuyến không có loại thì không ăn số
+function capSo(ds, temDau, sieuDau, dm, nguong){
+  let tem = temDau, sieu = sieuDau;
+  const hang = ds.map(o=>{
+    const k = apSua(mucCuaChuyen(o.f, o.loai, o.doiTo, dm, nguong), o.sua, o.f.nguon==='sun' || /^9G/i.test(o.f.flt) || THEM_KHAC[o.loai] ? 2 : 1);
+    if(!k) return {...o, k:null};
+    const t0 = tem, s0 = sieu;
+    k.muc.forEach(m=>{
+      m.temTu = tem; m.temDen = tem+m.tem-1; tem += m.tem;
+      if(m.sieu){ m.sieuTu = sieu; m.sieuDen = sieu+m.sieu-1; sieu += m.sieu; }
+    });
+    return {...o, k, temTu:t0, temDen:tem-1, sieuTu:s0, sieuDen:sieu-1, nTem:tem-t0, nSieu:sieu-s0};
+  });
+  return {hang, temSau:tem, sieuSau:sieu};
+}
+
+// Ô của 1 chuyến theo cột bảng: đồ uống (4 + tem + siêu), dụng cụ (4 + tem + siêu), chăn (1 + tem)
+function oChuyen(o, wt, ws, coSo){
+  if(!o.k) return Array(14).fill('');
+  const dai = (a,b,w)=>a===b ? String(a).padStart(w,'0') : String(a).padStart(w,'0')+' - '+String(b).padStart(w,'0');
+  const khoang = (ten,loai,w)=>{
+    const g = o.k.muc.filter(m=>ten.includes(m.ten) && m[loai]>0);
+    return coSo && g.length ? dai(g[0][loai+'Tu'], g[g.length-1][loai+'Den'], w) : '';
+  };
+  const du = ['Đồ uống','Thiết bị khác','Suối','Suối lốc','Thùng xốp'], dc = ['Dụng cụ'], chan = ['Chăn','Chăn order'];
+  const so = v=>v||'';
+  return [...o.k.tb.du.map(so), khoang(du,'tem',wt), khoang(du,'sieu',ws),
+          ...o.k.tb.dc.map(so), khoang(dc,'tem',wt), khoang(dc,'sieu',ws),
+          so(o.k.tb.chan), khoang(chan,'tem',wt)];
+}
+
+// ===== ĐỌC FILE .xlsx =====
+async function giaiNen(buf){
+  const b = new Uint8Array(buf), v = new DataView(buf);
+  let e = b.length-22;
+  while(e>=0 && v.getUint32(e,true)!==0x06054b50) e--;
+  if(e<0) throw new Error('Đây không phải file .xlsx');
+  const soFile = v.getUint16(e+10,true);
+  let p = v.getUint32(e+16,true);
+  const muc = {};
+  for(let i=0;i<soFile;i++){
+    const kieu = v.getUint16(p+10,true), co = v.getUint32(p+20,true),
+          nTen = v.getUint16(p+28,true), nThem = v.getUint16(p+30,true), nGhi = v.getUint16(p+32,true),
+          off = v.getUint32(p+42,true);
+    const ten = new TextDecoder().decode(b.subarray(p+46,p+46+nTen));
+    muc[ten] = {kieu,co,off};
+    p += 46+nTen+nThem+nGhi;
+  }
+  return async ten=>{
+    const m = muc[ten];
+    if(!m) return '';
+    const d = m.off+30+v.getUint16(m.off+26,true)+v.getUint16(m.off+28,true);
+    const du = b.subarray(d,d+m.co);
+    if(m.kieu===0) return new TextDecoder().decode(du);
+    const luong = new Blob([du]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return await new Response(luong).text();
+  };
+}
+const goXml = s=>s.replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16)))
+  .replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(+n))
+  .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+const chuTrong = x=>goXml([...x.replace(/<rPh[\s\S]*?<\/rPh>/g,'').matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(m=>m[1]).join(''));
+const thuocTinh = (s,ten)=>(s.match(new RegExp('(?:^|\\s)'+ten+'="([^"]*)"'))||[])[1];
+const soCot = ref=>[...ref.match(/^[A-Z]+/)[0]].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
+
+async function docXlsx(buf){
+  const lay = await giaiNen(buf);
+  const chung = [...(await lay('xl/sharedStrings.xml')).matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m=>chuTrong(m[1]));
+  const rels = {};
+  for(const m of (await lay('xl/_rels/workbook.xml.rels')).matchAll(/<Relationship\s([^>]*?)\/?>/g))
+    rels[thuocTinh(m[1],'Id')] = thuocTinh(m[1],'Target');
+  const sheets = [];
+  for(const m of (await lay('xl/workbook.xml')).matchAll(/<sheet\s([^>]*?)\/?>/g)){
+    if(/state="(very)?[hH]idden"/.test(m[1])) continue;
+    const dich = rels[thuocTinh(m[1],'r:id')];
+    const xml = await lay(dich.startsWith('/') ? dich.slice(1) : 'xl/'+dich);
+    const rows = [];
+    for(const r of xml.matchAll(/<row\s([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)){
+      const dong = [];
+      for(const c of (r[2]||'').matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){
+        const t = thuocTinh(c[1],'t'), trong = c[2]||'';
+        const val = (trong.match(/<v>([\s\S]*?)<\/v>/)||[])[1];
+        let x = null;
+        if(t==='s' && val!==undefined) x = chung[+val];
+        else if(t==='inlineStr') x = chuTrong(trong);
+        else if(val!==undefined) x = (t==='str'||t==='e') ? goXml(val) : +val;
+        dong[soCot(thuocTinh(c[1],'r'))] = x;
+      }
+      rows[+thuocTinh(r[1],'r')-1] = dong;
+    }
+    sheets.push({ten:goXml(thuocTinh(m[1],'name')), rows});
+  }
+  return sheets;
+}
+
+const ngayTuSo = n=>new Date(Math.round((n-25569)*864e5)).toISOString().slice(0,10);
+const gioTuO = v=>{
+  if(typeof v==='number'){ const p = Math.round((v%1)*1440)%1440; return String(p/60|0).padStart(2,'0')+':'+String(p%60).padStart(2,'0'); }
+  const m = String(v??'').match(/(\d{1,2}):(\d{2})/);
+  return m ? m[1].padStart(2,'0')+':'+m[2] : '';
+};
+const acTuO = v=>{
+  if(typeof v!=='number' || v<40000) return String(v??'').trim();
+  const d = new Date(Math.round((v-25569)*864e5));
+  return d.getUTCDate()+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()];
+};
+const laySo = v=>{ if(typeof v==='number') return v; const m = String(v??'').match(/\d+/); return m ? +m[0] : 0; };
+
+function docChuyenBay(sheets){
+  const ds = [], thieu = [];
+  for(const sh of sheets){
+    const hd = sh.rows.findIndex(r=>r && r.some(x=>/^\s*amenity\s*$/i.test(x??'')) && r.some(x=>/FLT\s*NO/i.test(x??'')));
+    if(hd<0) continue;
+    const dau = [];
+    const rong = Math.max(sh.rows[hd].length, (sh.rows[hd-1]||[]).length);
+    for(let i=0;i<rong;i++) dau[i] = (String((sh.rows[hd-1]||[])[i]??'')+' '+String(sh.rows[hd][i]??'')).replace(/\s+/g,' ').trim().normalize('NFC').toLowerCase();
+    const cot = re=>dau.findIndex(h=>re.test(h));
+    const cac = (...res)=>dau.map((h,i)=>res.some(re=>re.test(h))?i:-1).filter(i=>i>=0);
+    const C = {ngay:cot(/date|ngày/), ac:cot(/a\/c/), amenity:cot(/amenity$/), type:cot(/\btype\b/), flt:cot(/flt\s*no/),
+               dep:cot(/\bdep\b/), arr:cot(/\barr\b/), gio:cot(/\bstd\b/)};
+    const cSuoi = cac(/suối 350/), cXop = cac(/thùng xốp/), cChan = cac(/chăn \+ gối/, /chăn tiện ích/),
+          cKhac = cac(/hạt điều/, /macca/, /pocky/, /khoai tây lay/, /xoài/, /rượu vang/, /suối tv/);
+    const co = c=>c>=0 ? [c] : [];
+    for(const [ten,c] of [['Ngày',co(C.ngay)],['A/C',co(C.ac)],['DEP',co(C.dep)],['STD',co(C.gio)],['Chăn',cChan],['Suối 350ml',cSuoi],['Thùng xốp',cXop],['cột order',cKhac]]) if(!c.length) thieu.push(sh.ten+': không thấy cột '+ten);
+    let ngayTruoc = null;
+    for(let i=hd+1;i<sh.rows.length;i++){
+      const r = sh.rows[i];
+      if(!r) continue;
+      const flt = String(r[C.flt]??'').trim();
+      // đọc ngày trước, kể cả ở dòng không có chuyến: ngày đó áp cho các dòng trống ngày bên dưới
+      const oNgay = r[C.ngay], chu = String(oNgay??'').trim();
+      let ngay = ngayTruoc;
+      if(typeof oNgay==='number'){
+        if(oNgay>40000) ngay = ngayTruoc = ngayTuSo(oNgay);
+      } else if(chu){
+        const m = chu.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+        if(m) ngay = ngayTruoc = m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+        else if(flt || /\d{1,2}[\/.-]\d{1,2}/.test(chu)){
+          ngay = ngayTruoc = null;   // không đoán: các dòng dưới không được nhận ngày cũ
+          thieu.push(sh.ten+' dòng '+(i+1)+': không đọc được ngày "'+chu+'"');
+        }
+      }
+      if(!flt) continue;
+      if(!ngay){ thieu.push(sh.ten+' dòng '+(i+1)+': không rõ ngày, chuyến '+flt+' bị bỏ'); continue; }
+      ds.push({
+        id: sh.ten+'#'+(i+1), thuTu: ds.length, ngay, flt,
+        ac: acTuO(r[C.ac]), amenity: String(r[C.amenity]??'').trim(), type: String(r[C.type]??'').trim(),
+        dep: String(r[C.dep]??'').trim(), arr: String(r[C.arr]??'').trim(), gio: gioTuO(r[C.gio]),
+        suoi: cSuoi.reduce((n,c)=>n+laySo(r[c]),0),
+        xop: cXop.reduce((n,c)=>n+laySo(r[c]),0),
+        chanOrder: cChan.reduce((n,c)=>n+laySo(r[c]),0),
+        coKhac: cKhac.some(c=>laySo(r[c])>0),
+      });
+    }
+  }
+  return {ds, thieu};
+}
+
+// ===== GIAO DIỆN =====
+if(typeof document!=='undefined'){
+  const $ = id=>document.getElementById(id);
+  const kho = {doc(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+               ghi(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
+  const goc = ()=>JSON.parse(JSON.stringify(MAC_DINH));
+  let dm = goc(), nguong = NGUONG_SUOI, tatCa = [], thieu = [], chon = {}, ketQua = null;
+  const luu = kho.doc('temsieu_dm');
+  if(luu && !luu.v && luu.dm?.QN_LON) for(const c of ['dcTem','dcSieu']) if(+luu.dm.QN_LON[c]===5) delete luu.dm.QN_LON[c];
+  if(luu){ for(const k in dm) Object.assign(dm[k], luu.dm?.[k]||{}, {ten:dm[k].ten}); nguong = luu.nguong ?? nguong; }
+
+  const thoat = s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const viet = n=>n.split('-').reverse().join('/');
+  const veVe = f=>f.dep ? f.dep.toUpperCase()!=='CXR' : f.ac.toLowerCase()==='x';
+  const chang = f=>(f.arr && f.arr.toUpperCase()!=='CXR' ? f.arr : f.dep) || f.arr || '';   // chỉ ghi đầu không phải CXR
+  // thứ tự cấp số: Vietjet, SU, Sun, hãng khác
+  const hang = f=>f.nguon==='su' || /^SU/i.test(f.flt) ? 1 : f.nguon==='sun' || /^9G/i.test(f.flt) ? 2 : /^VJ/i.test(f.flt) ? 0 : 3;
+  const dang = (n,rong)=>String(n).padStart(rong,'0');
+  const dai = (a,b,w)=>b<a ? '' : a===b ? dang(a,w) : dang(a,w)+' - '+dang(b,w);
+
+  const nho = kho.doc('temsieu_them') || {};
+  let them = Array.isArray(nho.them) ? nho.them : [], sua = nho.sua || {};
+  chon = nho.chon || {};
+  const luuThem = ()=>kho.ghi('temsieu_them',{them,sua,chon});
+  const hieu = f=>String(f.flt).replace(/\s+/g,'').toUpperCase();
+  // dòng SU nhận theo id: nhiều dòng có thể chưa chọn hoặc trùng số hiệu
+  const khoa = f=>f.nguon==='su' ? f.id : f.ngay+'|'+f.flt+'|'+f.gio;
+  // chuyến thêm tay / order Sun thay cho dòng cùng ngày, cùng số hiệu trong file
+  const gop = ()=>[...tatCa.filter(f=>!them.some(t=>t.ngay===f.ngay && hieu(t)===hieu(f))), ...them];
+  const homNay = ()=>{ const d = new Date(); return d.getFullYear()+'-'+dang(d.getMonth()+1,2)+'-'+dang(d.getDate(),2); };
+  function veNgay(chonNgay){
+    const cu = $('ngay').value;
+    const ds = [...new Set([...gop().map(f=>f.ngay), homNay()])].sort();   // luôn có hôm nay để nhập SU
+    $('ngay').innerHTML = ds.map(d=>`<option value="${d}">${viet(d)}</option>`).join('');
+    const moi = [chonNgay, cu, homNay(), ds[0]].find(d=>ds.includes(d));
+    if(moi) $('ngay').value = moi;
+    if(cu && moi!==cu){ $('tem').value = ''; $('sieu').value = ''; }
+    datSoSu();
+  }
+  const dongSu = ngay=>them.filter(t=>t.nguon==='su' && t.ngay===ngay);
+  const datSoSu = ()=>{ $('soSu').value = dongSu($('ngay').value).length || ''; $('baosu').textContent = ''; };
+  // đặt số dòng SU của ngày: thiếu thì thêm dòng trống; thừa thì bỏ dòng trống trước, rồi bỏ từ cuối
+  function apSu(){
+    const v = $('soSu').value.trim();
+    if(!/^\d{1,2}$/.test(v)){ $('baosu').textContent = 'Gõ số chuyến SU (0 đến 99).'; return; }
+    const ngay = $('ngay').value || homNay(), co = dongSu(ngay);
+    const bo = [...co].reverse().sort((a,b)=>!!a.flt-!!b.flt).slice(0, Math.max(0, co.length-+v));
+    for(const f of bo){ delete sua[khoa(f)]; delete chon[khoa(f)]; }
+    them = them.filter(t=>!bo.includes(t));
+    for(let i=co.length;i<+v;i++){
+      const so = Date.now()+'-'+i+'-'+Math.floor(Math.random()*1e6);
+      them.push({nguon:'su', id:'su#'+so, thuTu:1e15+them.length, ngay, flt:'', ac:'', dep:'', arr:'', gio:'', amenity:'', type:'', suoi:0, xop:0, chanOrder:0, coKhac:false});
+    }
+    luuThem(); veNgay(ngay); ve();
+    const daBo = bo.filter(f=>f.flt).map(f=>f.flt);
+    $('baosu').textContent = daBo.length ? 'Đã bỏ: '+daBo.join(', ') : '';
+  }
+  // lịch bay có đúng chuyến này trong ngày thì lấy giờ, chặng của nó (dòng trong file được thay)
+  function layGio(fl){
+    const g = fl.flt && tatCa.find(t=>t.ngay===fl.ngay && hieu(t)===hieu(fl));
+    Object.assign(fl, {gio:g?g.gio:'', dep:g?g.dep:'', arr:g?g.arr:''});
+  }
+  function themChuyen(ds){
+    for(const f of ds){
+      them = them.filter(t=>!(t.ngay===f.ngay && hieu(t)===hieu(f)));
+      const so = Date.now()+Math.floor(Math.random()*1e6);
+      them.push({...f, id:'them#'+so, thuTu:1e15+them.length});
+    }
+    luuThem();
+  }
+
+  function macDinhChon(f){
+    if(f.nguon==='tay') return {loai:'TAY', doiTo:false};
+    if(f.nguon==='su') return {loai:loaiSu(f.flt), doiTo:false};
+    if(f.nguon==='sun') return {loai: veVe(f) ? '' : loaiSun(f.flt, f.coC), doiTo:false};
+    const ngoai = !/^VJ/i.test(f.flt);
+    return {loai: ngoai ? '' : laNight(f) && veVe(f) ? 'NIGHT' : veVe(f) ? '' : phanLoai(f.amenity), doiTo: /đổi tổ/i.test(f.type.normalize('NFC'))};
+  }
+  function canhBao(f,c){
+    const w = [], m = maAmenity(f.amenity);
+    if(f.nguon && f.flt && them.filter(t=>t.ngay===f.ngay && hieu(t)===hieu(f)).length>1) w.push('Trùng số hiệu trong ngày: đang tính 2 lần');
+    if(f.nguon==='tay') return w;
+    if(f.nguon==='su') return f.flt ? w : ['Chọn tên chuyến'];
+    if(f.nguon==='sun'){
+      if(!veVe(f) && !c.loai) w.push('Không có trong bảng Sun: chọn loại hoặc tự nhập');
+      if(!veVe(f) && SUN_CHUA_KIEM.includes(c.loai)) w.push('Định mức này đọc từ ảnh viết tay: kiểm lại');
+      if(!veVe(f) && !f.coY) w.push('Không đọc được config Y: kiểm J8, Y236');
+      return w;
+    }
+    if(!veVe(f) && !c.loai && loaiSu(f.flt)) w.push('SU: nhập số chuyến ở ô SU rồi chọn tên chuyến');
+    else if(!veVe(f) && !c.loai && !/^VJ/i.test(f.flt)) w.push('Hãng khác VJ: chọn loại hoặc tự nhập');
+    if(/topup/i.test(f.type)) w.push('TOPUP: kiểm lại loại');
+    if(!veVe(f) && !c.loai && /^VJ/i.test(f.flt) && !f.amenity) w.push('Thiếu Amenity: chọn loại');
+    if(!veVe(f) && !c.loai && f.amenity && !(m.length && m.every(x=>x===9||x===17))) w.push('Amenity lạ: chọn loại');
+    if(c.loai && m.some(x=>x===8||x===16)) w.push('Amenity 8/16: kiểm lại');
+    return w;
+  }
+
+  function ve(){
+    const ngay = $('ngay').value;
+    const all = gop(), tay = $('suatay').checked;
+    let ds = all.filter(f=>f.ngay===ngay);
+    if($('thutu').value==='gio') ds.sort((a,b)=>(a.gio||'99').localeCompare(b.gio||'99') || a.thuTu-b.thuTu);
+    const t = $('tem').value.trim(), s = $('sieu').value.trim();
+    const coSo = /^\d+$/.test(t) && /^\d+$/.test(s);
+    const vao = ds.map(f=>({f, ...macDinhChon(f), ...chon[khoa(f)], sua:sua[khoa(f)]}));
+    vao.sort((a,b)=>hang(a.f)-hang(b.f) || (a.loai==='NIGHT')-(b.loai==='NIGHT'));   // trong mỗi hãng: night stop cấp số sau cùng
+    const kq = capSo(vao, coSo?+t:1, coSo?+s:1, dm, nguong);
+    ketQua = {...kq, coSo, wt:t.length, ws:s.length, ngay};
+    $('tieude').textContent = ngay ? '— ngày '+viet(ngay) : '';
+    $('loi').textContent = thieu.join(' · ') || (all.length && !coSo ? 'Gõ số tem đầu và số siêu đầu (chỉ chữ số) thì bảng mới hiện dãy số.' : '');
+    const opt = loai=>'<option value="">Không cấp số</option>'+Object.entries(dm).map(([k,v])=>`<option value="${k}"${k===loai?' selected':''}>${v.ten}</option>`).join('');
+    const hai = x=>x.map(t=>'<th>'+t+'</th>').join('');
+    let h = '<thead><tr>'+['Giờ','Chuyến','Chặng','Amenity','Type','Loại chuyến'].map(t=>'<th rowspan="2">'+t+'</th>').join('')+
+      '<th rowspan="2" class="khongin">Đồ uống theo</th><th colspan="6" class="nhom">Đồ uống</th><th colspan="6" class="nhom">Dụng cụ</th><th colspan="2" class="nhom">Chăn</th>'+
+      '<th rowspan="2" class="ct">Chi tiết</th></tr><tr>'+
+      hai(['1/1','1/2','CONT','Thiết bị khác','Tem từ - đến','Siêu từ - đến','1/1','1/2','CONT','Thiết bị khác','Tem từ - đến','Siêu từ - đến','Chăn','Tem từ - đến'])+'</tr></thead><tbody>';
+    let n = 0, nNight = 0, tT = 0, tS = 0, t11 = 0, t12 = 0;
+    for(const o of kq.hang){
+      const f = o.f, w = canhBao(f,o);
+      if(!$('hienve').checked && veVe(f) && !o.loai) continue;
+      const ct = o.k ? o.k.muc.map(m=>`${m.ten}: ${m.tem} tem${coSo?' ['+dai(m.temTu,m.temDen,t.length)+']':''}, ${m.sieu} siêu${coSo&&m.sieu?' ['+dai(m.sieuTu,m.sieuDen,s.length)+']':''}`).join('<br>') : '';
+      if(o.k){ n++; if(o.loai==='NIGHT') nNight++; tT+=o.nTem; tS+=o.nSieu; t11+=o.k.x11; t12+=o.k.x12; }
+      const daSua = !!(o.k && o.sua);
+      const o14 = oChuyen(o,t.length,s.length,coSo);
+      if(o.k){
+        const tong = (loc,l)=>o.k.muc.filter(loc).reduce((n,m)=>n+m[l],0);
+        const trongDu = m=>!['Dụng cụ','Chăn','Chăn order'].includes(m.ten), laDc = m=>m.ten==='Dụng cụ';
+        const nhap = (ten,v)=>`<input inputmode="numeric" data-id="${thoat(f.id)}" data-f="${ten}" value="${v}">`;
+        [['du0',0,o.k.tb.du[0]],['du1',1,o.k.tb.du[1]],['du2',2,o.k.tb.du[2]],['du3',3,o.k.tb.du[3]],
+         ['dc0',6,o.k.tb.dc[0]],['dc1',7,o.k.tb.dc[1]],['dc2',8,o.k.tb.dc[2]],['dc3',9,o.k.tb.dc[3]],['chan',12,o.k.tb.chan]]
+          .forEach(([ten,i,v])=>o14[i] = nhap(ten,v||''));
+        if(tay) [['duTem',4,trongDu,'tem'],['duSieu',5,trongDu,'sieu'],['dcTem',10,laDc,'tem'],['dcSieu',11,laDc,'sieu']]
+          .forEach(([ten,i,loc,l])=>o14[i] = nhap(ten,tong(loc,l))+(o14[i]?'<br>'+o14[i]:''));
+      }
+      const nut = (daSua ? `<div class="khongin">đã sửa tay <button data-bo="${thoat(f.id)}">Bỏ sửa</button></div>` : '')+
+        (f.nguon ? `<div class="khongin"><button data-xoa="${thoat(f.id)}">Xóa chuyến</button></div>` : '');
+      const laSu = f.nguon==='su';
+      const oTen = laSu ? `<select data-id="${thoat(f.id)}" data-k="su"><option value="">Chọn chuyến</option>`+SU_THU_TU.map(n=>`<option value="SU${n}"${f.flt==='SU'+n?' selected':''}>SU${n}</option>`).join('')+'</select>' : `<b>${thoat(f.flt)}</b>`;
+      const oLoai = laSu ? (o.loai ? thoat(dm[o.loai].ten)+'<div class="khongin">+'+XE11_SU+' xe 1/1</div>' : '') : `<select data-id="${thoat(f.id)}" data-k="loai">${opt(o.loai)}</select>`;
+      h += `<tr class="${daSua?'sua':w.length?'canh':(o.k?'':'bo')}"><td>${f.gio}</td><td>${oTen}</td><td>${thoat(chang(f))}</td><td>${thoat(f.amenity)}</td><td>${thoat(f.type)}</td>
+<td>${oLoai}${w.map(x=>'<div class="khongin">'+x+'</div>').join('')}${nut}</td>
+<td class="khongin"><select data-id="${thoat(f.id)}" data-k="doiTo"><option value="0">Đầu ngày</option><option value="1"${o.doiTo?' selected':''}>Đổi tổ</option></select></td>
+${o14.map(v=>'<td>'+v+'</td>').join('')}<td class="ct">${ct}</td></tr>`;
+    }
+    $('bang').innerHTML = all.length ? h+'</tbody>' : '';
+    $('tong').textContent = all.length ? `${n} chuyến cấp số${nNight?' (gồm '+nNight+' night stop)':''} · ${t11} xe 1/1 · ${t12} xe 1/2 · ${tT} tem · ${tS} siêu`+(coSo?` · Số tiếp theo: tem ${dang(kq.temSau,t.length)}, siêu ${dang(kq.sieuSau,s.length)}`:'') : '';
+  }
+
+  function veDinhMuc(){
+    const cot = [['x11','Xe 1/1 đầu ngày'],['x12','Xe 1/2 đầu ngày'],['d11','Xe 1/1 đổi tổ'],['d12','Xe 1/2 đổi tổ'],['duCont','Đồ uống: CONT'],['dcC11','Dụng cụ: 1/1'],['dcC12','Dụng cụ: 1/2'],['dcCont','Dụng cụ: CONT'],['dcKhac','Dụng cụ: thiết bị khác'],['dcTem','Dụng cụ: tem'],['dcSieu','Dụng cụ: siêu'],['chan','Chăn (tem)']];
+    $('dinhmuc').innerHTML = '<tr><th>Loại</th>'+cot.map(c=>`<th>${c[1]}</th>`).join('')+'</tr>'+
+      Object.entries(dm).filter(([k])=>k!=='TAY').map(([k,v])=>`<tr><td>${v.ten}${/^SU_/.test(k)?' (máy cộng thêm '+XE11_SU+' xe 1/1)':''}</td>`+cot.map(c=>c[0]==='dcKhac' && MAC_DINH[k].dcKhac===undefined ? '<td>theo tem</td>' : `<td><input inputmode="numeric" data-l="${k}" data-c="${c[0]}" value="${v[c[0]]||0}"></td>`).join('')+'</tr>').join('');
+    $('nguong').value = nguong;
+  }
+
+  async function napFile(buf){
+    try{
+      const r = docChuyenBay(await docXlsx(buf));
+      if(!r.ds.length) throw new Error(r.thieu.join(' · ') || 'Không thấy trang nào có cột Amenity và FLT NO');
+      tatCa = r.ds; thieu = r.thieu;
+      // ngày có trong file mới thì cập nhật giờ, chặng cho dòng SU đã chọn
+      for(const t of them) if(t.nguon==='su' && tatCa.some(x=>x.ngay===t.ngay)) layGio(t);
+      luuThem();
+      $('tem').value = ''; $('sieu').value = '';
+      $('ngay').innerHTML = '';
+      const ngayFile = tatCa.map(f=>f.ngay).sort();
+      veNgay(ngayFile.includes(homNay()) ? homNay() : ngayFile[0]);
+      ve();
+    }catch(e){ tatCa = []; veNgay(); ve(); $('loi').textContent = 'Lỗi đọc file: '+e.message; }
+  }
+  window.napFile = napFile;
+
+  $('file').onchange = async e=>{ if(e.target.files[0]) napFile(await e.target.files[0].arrayBuffer()); };
+  const xoaSo = ()=>{ $('tem').value = ''; $('sieu').value = ''; };
+  $('ngay').onchange = ()=>{ xoaSo(); datSoSu(); ve(); };
+  $('apsu').onclick = apSu;
+  $('soSu').onkeydown = e=>{ if(e.key==='Enter') apSu(); };
+  for(const id of ['thutu','hienve']) $(id).onchange = ve;
+  $('chitiet').checked = window.innerWidth>1100;
+  $('chitiet').onchange = ()=>$('bang').classList.toggle('gon', !$('chitiet').checked);
+  $('chitiet').onchange();
+  for(const id of ['tem','sieu']) $(id).oninput = ve;
+  // vẽ lại sau khi con trỏ đã sang ô kế, rồi đặt lại đúng ô đó
+  let dangNhan = false;
+  document.addEventListener('pointerdown', ()=>dangNhan = true, true);
+  for(const su of ['pointerup','pointercancel']) document.addEventListener(su, ()=>dangNhan = false, true);
+  const veGiuCho = ()=>setTimeout(()=>{
+    if(dangNhan) return veGiuCho();   // đợi nhả chuột để cú bấm không mất
+    const {id,f} = document.activeElement?.dataset || {};
+    ve();
+    if(id && f){ const o = document.querySelector(`input[data-id="${CSS.escape(id)}"][data-f="${f}"]`); o?.focus(); o?.select(); }
+  }, 60);
+  $('suatay').onchange = ve;
+  $('bang').onclick = e=>{
+    const {bo,xoa} = e.target.dataset;
+    const f = gop().find(x=>x.id===(bo||xoa));
+    if(!f) return;
+    delete sua[khoa(f)];
+    if(xoa){ them = them.filter(t=>t.id!==xoa); veNgay(); }
+    luuThem(); ve();
+  };
+  $('docsun').onclick = ()=>{
+    const r = docSun($('sun').value, $('ngay').value);
+    const de = r.ds.filter(f=>tatCa.some(t=>t.ngay===f.ngay && hieu(t)===hieu(f))).map(f=>f.flt);
+    themChuyen(r.ds);
+    const ngay = r.ds.map(f=>f.ngay).sort();
+    if(r.ds.length){ veNgay(ngay.includes($('ngay').value) ? $('ngay').value : ngay[0]); $('sun').value = ''; ve(); }
+    $('baothem').textContent = [r.ds.length ? 'Đã thêm '+r.ds.length+' chuyến Sun (ngày '+[...new Set(ngay)].map(viet).join(', ')+').' : 'Không đọc được chuyến Sun nào.', ...(de.length?['Đã thay dòng trong file: '+de.join(', ')]:[]), ...r.thieu].join(' · ');
+  };
+  // ===== Đọc ảnh order Sun: nắn thẳng, tìm đường kẻ bảng, đọc từng ô. Chạy trong máy, ảnh không gửi đi đâu =====
+  function veXam(img, w, h, goc){
+    const c=document.createElement('canvas'); c.width=w; c.height=h;
+    const x=c.getContext('2d',{willReadFrequently:true});
+    x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.imageSmoothingQuality='high';
+    x.translate(w/2,h/2); x.rotate(goc*Math.PI/180); x.drawImage(img,-w/2,-h/2,w,h);
+    return c;
+  }
+  function diemToi(c, nguong){
+    const w=c.width, h=c.height, p=c.getContext('2d').getImageData(0,0,w,h).data, m=new Uint8Array(w*h);
+    for(let i=0;i<w*h;i++) m[i] = .3*p[4*i]+.59*p[4*i+1]+.11*p[4*i+2] < nguong ? 1 : 0;
+    return m;
+  }
+  function gocNghieng(img){
+    const w=900, h=Math.round(img.height*900/img.width), m=diemToi(veXam(img,w,h,0),190), ds=[];
+    for(let i=0;i<w*h;i++) if(m[i]) ds.push(i%w, (i/w)|0);
+    let tot=0, diem=-1;
+    for(let g=-6; g<=6.001; g+=.1){
+      const sn=Math.sin(g*Math.PI/180), co=Math.cos(g*Math.PI/180), t=new Float64Array(h+400);
+      for(let i=0;i<ds.length;i+=2) t[Math.round(ds[i]*sn+ds[i+1]*co)+200]++;
+      let v=0; for(const n of t) v+=n*n;
+      if(v>diem){ diem=v; tot=g; }
+    }
+    return tot;
+  }
+  // các vị trí liền nhau là một đường kẻ
+  function gomDuong(ds){ const r=[]; for(const v of ds){ const l=r[r.length-1]; if(l && v-l[1]<=3) l[1]=v; else r.push([v,v]); } return r; }
+  function timO(img){
+    const k=Math.min(4, 2600/img.width), w=Math.round(img.width*k), h=Math.round(img.height*k);
+    const c=veXam(img,w,h,gocNghieng(img)), m=diemToi(c,205), ngang=[];
+    for(let y=0;y<h;y++){ let dai=0, max=0; for(let x=0;x<w;x++){ if(m[y*w+x]||(y>0&&m[(y-1)*w+x])||(y<h-1&&m[(y+1)*w+x])){ if(++dai>max) max=dai; } else dai=0; }
+      if(max>w*.4) ngang.push(y); }
+    const dg=gomDuong(ngang), hang=[], cao=[], canh=[];
+    const xet=(y0,y1)=>{
+      if(y1-y0<14) return;
+      const doc=[];
+      for(let x=0;x<w;x++){ let n=0; for(let y=y0;y<=y1;y++) if(m[y*w+x]||(x>0&&m[y*w+x-1])||(x<w-1&&m[y*w+x+1])) n++; if(n>=(y1-y0+1)*.95) doc.push(x); }
+      const dd=gomDuong(doc), o=[];
+      for(let j=0;j+1<dd.length;j++){ const x0=dd[j][1]+1, x1=dd[j+1][0]-1; if(x1-x0>w*.012) o.push([x0,y0,x1-x0+1,y1-y0+1]); }
+      if(o.length>=5){ hang.push(o); cao.push((y1-y0+1)/k); return true; }
+    };
+    for(let i=0;i+1<dg.length;i++) xet(dg[i][1]+1, dg[i+1][0]-1);
+    const giua=()=>[...cao].sort((a,b)=>a-b)[cao.length>>1]||0;
+    // dòng nằm kẹp giữa hai dòng đã nhận mà không nhận được
+    for(let i=1;i<hang.length;i++) if(hang[i][0][1]-(hang[i-1][0][1]+hang[i-1][0][3])>giua()*k*.6){ canh.push('Có dòng giữa bảng không nhận ra: đếm lại số chuyến'); break; }
+    // dòng cuối bị cắt mất đường kẻ dưới: vẫn đọc, và báo
+    if(dg.length && hang.length){ const y0=dg[dg.length-1][1]+1;
+      if(xet(y0, Math.min(h-1, y0+Math.round(giua()*k*.8)))) canh.push('Dòng cuối của bảng bị cắt: chụp lại cho đủ viền dưới'); }
+    return {c, hang, caoDong: giua(), canh};
+  }
+  // cắt sát chữ trong ô, phóng to; ô trống trả về null
+  function catO(c,[x,y,w,h]){
+    const le=Math.max(2,Math.round(h*.06)), sw=w-2*le, sh=h-2*le;
+    const d=c.getContext('2d').getImageData(x+le,y+le,sw,sh).data;
+    let x0=sw, x1=-1, y0=sh, y1=-1, toi=0;
+    for(let j=0;j<sh;j++) for(let i=0;i<sw;i++) if(d[4*(j*sw+i)]<170){ toi++; if(i<x0)x0=i; if(i>x1)x1=i; if(j<y0)y0=j; if(j>y1)y1=j; }
+    if(toi<8) return null;
+    const bw=x1-x0+1, bh=Math.max(y1-y0+1, sh*.2), k=32/bh, o=document.createElement('canvas');
+    o.width=Math.round(bw*k)+32; o.height=Math.round(bh*k)+32;
+    const t=o.getContext('2d',{willReadFrequently:true}); t.fillStyle='#fff'; t.fillRect(0,0,o.width,o.height);
+    t.imageSmoothingQuality='high'; t.drawImage(c,x+le+x0,y+le+y0,bw,bh,16,16,bw*k,bh*k);
+    return o;
+  }
+  let phienDoc = null;
+  function chayMa(chu){ const s=document.createElement('script'); s.textContent=chu; document.head.appendChild(s); s.remove(); }
+  async function giaiNen(b64){
+    const b = Uint8Array.from(atob(b64), ch=>ch.charCodeAt(0));
+    return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  }
+  // bộ đọc nằm sẵn trong file gửi đi (khối goiDocAnh) hoặc ở file TEM_SIEU_DOC_ANH.js cạnh phần mềm
+  async function napDocAnh(){
+    if(phienDoc) return phienDoc;
+    if(!window.DOCANH){
+      const trong = document.getElementById('goiDocAnh');
+      if(trong) chayMa(trong.textContent);
+      else await new Promise((ok,hong)=>{ const s=document.createElement('script'); s.src='TEM_SIEU_DOC_ANH.js'; s.onload=ok;
+        s.onerror=()=>{ s.remove(); hong(new Error('thiếu file TEM_SIEU_DOC_ANH.js để cạnh phần mềm')); }; document.head.appendChild(s); });
+    }
+    ort.env.wasm.numThreads = 1;
+    const loi = URL.createObjectURL(new Blob([await giaiNen(window.DOCANH.wasm)], {type:'application/wasm'}));
+    ort.env.wasm.wasmPaths = {'ort-wasm-simd.wasm':loi, 'ort-wasm.wasm':loi};
+    const phien = await ort.InferenceSession.create(await giaiNen(window.DOCANH.mo), {executionProviders:['wasm']});
+    return phienDoc = {phien, chu:['', ...window.DOCANH.chu, ' ']};
+  }
+  async function docMotO(bo, o){
+    const rong = Math.ceil(48*o.width/o.height), W = Math.max(320, rong);
+    const c=document.createElement('canvas'); c.width=rong; c.height=48;
+    const t=c.getContext('2d',{willReadFrequently:true}); t.imageSmoothingQuality='high'; t.drawImage(o,0,0,rong,48);
+    const p=t.getImageData(0,0,rong,48).data, v=new Float32Array(3*48*W);
+    for(let y=0;y<48;y++) for(let x=0;x<rong;x++) for(let m=0;m<3;m++) v[m*48*W+y*W+x] = p[4*(y*rong+x)+2-m]/127.5-1;
+    const ra = await bo.phien.run({[bo.phien.inputNames[0]]: new ort.Tensor('float32', v, [1,3,48,W])});
+    const r = ra[bo.phien.outputNames[0]], [,T,C] = r.dims;
+    let kq='', truoc=0;
+    for(let i=0;i<T;i++){
+      let j=0; for(let q=1;q<C;q++) if(r.data[i*C+q]>r.data[i*C+j]) j=q;
+      if(j && j!==truoc) kq+=bo.chu[j];
+      truoc=j;
+    }
+    return kq.trim();
+  }
+  async function docBang(img, bao){
+    const bo = await napDocAnh(), {c,hang,caoDong,canh} = timO(img), dong=[];
+    for(let i=0;i<hang.length;i++){
+      bao('Đang đọc dòng '+(i+1)+'/'+hang.length+'...');
+      const chu=[];
+      for(const r of hang[i]){ const a=catO(c,r); if(a) chu.push(await docMotO(bo,a)); }
+      dong.push(chu.join('  '));
+      await new Promise(x=>setTimeout(x,0));
+    }
+    return {dong, caoDong, canh};
+  }
+  // những chỗ đọc ảnh hay hụt: báo ra để dò lại, không để sai lặng lẽ
+  function kiemAnh(dong, ds, caoDong){
+    const w=[], coChuyen = dong.filter(d=>/\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}|[A-Z]{3}\s*-\s*[A-Z]{3}/.test(d)).length;
+    if(coChuyen!==ds.length) w.push('Bảng có '+coChuyen+' dòng chuyến nhưng đọc được '+ds.length);
+    if(caoDong<18) w.push('Ảnh nhỏ, dễ đọc sai: nên chụp lại to hơn');
+    const tau={};
+    for(const f of ds){
+      if(!f.coY) w.push(f.flt+': không đọc được Config');
+      const g=f.gio.split(':');
+      if(!f.gio || +g[0]>23 || +g[1]>59) w.push(f.flt+': giờ đọc sai hoặc thiếu');
+      const d=dong.find(x=>x.replace(/\s/g,'').includes(f.flt)), m=d && d.match(/VN-?A\d{3}/);
+      if(m) (tau[m[0]] = tau[m[0]] || new Set()).add(f.amenity);
+      if(!f.coC && d && /\S ?Y ?\d{3}/i.test(d)) w.push(f.flt+': trước chữ Y có ký tự lạ, có thể là J8: dò lại');
+      const n=new Date(f.ngay+'T00:00:00Z');
+      if(isNaN(n) || n.toISOString().slice(0,10)!==f.ngay) w.push(f.flt+': ngày đọc sai');
+    }
+    const cacNgay=[...new Set(ds.map(f=>f.ngay))];
+    if(cacNgay.length>1) w.push('Đọc ra '+cacNgay.length+' ngày khác nhau ('+cacNgay.join(', ')+'): dò lại');
+    for(const [t,cf] of Object.entries(tau)) if(cf.size>1) w.push('Tàu '+t+' có Config khác nhau giữa các chuyến ('+[...cf].join(' / ')+'): dò lại');
+    return w;
+  }
+  let dangDocAnh = false;
+  async function docAnh(tepAnh){
+    if(!tepAnh || dangDocAnh) return;
+    dangDocAnh = true;
+    const bao = t=>{ $('baothem').textContent = t; };
+    try{
+      bao('Đang mở bộ đọc ảnh (lần đầu hơi lâu)...');
+      const img = new Image(); img.src = URL.createObjectURL(tepAnh); await img.decode();
+      img.style.maxWidth='100%'; $('xemAnh').replaceChildren(img);
+      const {dong, caoDong, canh} = await docBang(img, bao);
+      const chu = dong.join('\n'), r = docSun(chu, $('ngay').value);
+      if(!r.ds.length){ $('sun').value = chu; bao('Không đọc được chuyến Sun nào từ ảnh. Ảnh phải thấy rõ cả bảng và các đường kẻ.' + (r.thieu.length ? ' · '+r.thieu.join(' · ') : '')); return; }
+      $('sun').value = chu; $('docsun').onclick();
+      const w = [...canh, ...kiemAnh(dong, r.ds, caoDong)];
+      bao($('baothem').textContent + ' · Đọc từ ảnh: dò lại giờ, chặng, Config với ảnh ở trên.' + (w.length ? ' · CẦN XEM LẠI: '+w.join(' · ') : ''));
+    }catch(e){ bao('Không đọc được ảnh: '+e.message); }
+    finally{ dangDocAnh = false; }
+  }
+  $('anhSun').onchange = e=>{ docAnh(e.target.files[0]); e.target.value=''; };
+  document.addEventListener('paste', e=>{
+    const a = [...e.clipboardData.items].find(i=>i.type.startsWith('image/'));
+    if(a && !e.clipboardData.getData('text/plain').trim()){ e.preventDefault(); $('anhSun').closest('details').open = true; docAnh(a.getAsFile()); }
+  });
+  $('themtay').onclick = ()=>{
+    const flt = $('tayFlt').value.trim().toUpperCase(), chang = $('tayChang').value.trim().toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+    if(!flt){ $('baothem').textContent = 'Gõ số hiệu chuyến trước.'; return; }
+    const ngay = $('tayNgay').value || $('ngay').value || homNay();
+    const de = tatCa.some(t=>t.ngay===ngay && hieu(t)===hieu({flt}));
+    themChuyen([{nguon:'tay', ngay, flt, ac:'', dep:chang[1]?chang[0]:(chang[0]?'CXR':''), arr:chang[1]||chang[0]||'', gio:$('tayGio').value, amenity:'', type:'', suoi:0, xop:0, chanOrder:0, coKhac:false}]);
+    veNgay(ngay); ve();
+    $('tayFlt').value = '';
+    $('baothem').textContent = 'Đã thêm '+flt+'. Gõ số vào dòng đó trên bảng.'+(de?' Dòng cùng số hiệu trong file đã bị thay (bấm Xóa chuyến để lấy lại).':'');
+  };
+  $('bang').onchange = e=>{
+    const {id,k,f:ten} = e.target.dataset;
+    if(!id) return;
+    if(ten){
+      const fl = gop().find(x=>x.id===id), v = e.target.value.trim();
+      if(!fl) return;
+      const s = {...sua[khoa(fl)]};
+      if(v!=='' && !/^\d{1,4}$/.test(v)) return veGiuCho();
+      const cu = s[ten];
+      if(v==='') delete s[ten]; else s[ten] = +v;
+      // đổi số lượng thì tem, siêu của nhóm đó tính lại, bỏ số tem, siêu đã gõ đè trước đó
+      const nhomSua = ten.match(/^(du|dc)\d$/);
+      if(nhomSua && s[ten]!==cu){ delete s[nhomSua[1]+'Tem']; delete s[nhomSua[1]+'Sieu']; }
+      if(Object.keys(s).length) sua[khoa(fl)] = s; else delete sua[khoa(fl)];
+      luuThem(); veGiuCho(); return;
+    }
+    const fl = gop().find(x=>x.id===id);
+    if(!fl) return;
+    if(k==='su'){
+      fl.flt = e.target.value;
+      layGio(fl);
+      delete sua[khoa(fl)];
+      luuThem(); ve(); return;
+    }
+    chon[khoa(fl)] = {...chon[khoa(fl)], [k]: k==='doiTo' ? e.target.value==='1' : e.target.value};
+    if(k==='loai') delete sua[khoa(fl)];   // số sửa tay tính theo loại cũ
+    luuThem(); ve();
+  };
+  const luuDinhMuc = ()=>{
+    const khac = {};
+    for(const l in dm) for(const c in dm[l])
+      if(c!=='ten' && dm[l][c]!==(MAC_DINH[l][c]||0)) (khac[l] = khac[l]||{})[c] = dm[l][c];
+    kho.ghi('temsieu_dm',{v:2, dm:khac, nguong: nguong===NGUONG_SUOI ? undefined : nguong});
+  };
+  $('dinhmuc').onchange = e=>{
+    const {l,c} = e.target.dataset, v = e.target.value.trim();
+    if(/^\d+$/.test(v)){ dm[l][c] = +v; luuDinhMuc(); ve(); } else e.target.value = dm[l][c]||0;
+  };
+  $('nguong').onchange = e=>{
+    const v = e.target.value.trim();
+    if(/^\d+$/.test(v)){ nguong = +v; luuDinhMuc(); ve(); } else e.target.value = nguong;
+  };
+  $('macdinh').onclick = ()=>{ dm = goc(); nguong = NGUONG_SUOI; kho.ghi('temsieu_dm',null); veDinhMuc(); ve(); };
+  $('in').onclick = ()=>window.print();
+  $('csv').onclick = ()=>{
+    if(!ketQua || !ketQua.coSo) return alert('Chọn file và gõ đủ 2 số đầu trước.');
+    const {hang,wt,ws,ngay} = ketQua;
+    const o = v=>{
+      let x = String(v);
+      if(/^0\d+$/.test(x)) x = '="'+x+'"';
+      else if(/^[=+\-@]/.test(x)) x = "'"+x;
+      return '"'+x.replace(/"/g,'""')+'"';
+    };
+    const nhom = g=>['1/1','1/2','CONT','Thiết bị khác','Tem từ - đến','Siêu từ - đến'].map(c=>g+' '+c);
+    const dong = [['Ngày','Giờ','Số hiệu','Chặng','Loại máy bay','Loại chuyến',...nhom('Đồ uống'),...nhom('Dụng cụ'),'Chăn','Chăn Tem từ - đến']];
+    for(const h of hang) if(h.k) dong.push([viet(ngay),h.f.gio,h.f.flt,chang(h.f),h.f.ac,dm[h.loai].ten,...oChuyen(h,wt,ws,true)]);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿'+dong.map(d=>d.map(o).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    a.download = 'tem_sieu_'+ngay+'.csv';
+    a.click();
+  };
+  veDinhMuc();
+  veNgay(); ve();
+}
+</script>
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
