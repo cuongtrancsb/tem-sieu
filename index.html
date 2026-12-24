@@ -96,13 +96,14 @@ textarea{width:100%;box-sizing:border-box}
 <table id="bang"></table>
 <details class="khongin">
   <summary>Bảng định mức (sửa được, máy tự nhớ)</summary>
-  <p>Đổi số ở đây thì bảng trên tính lại ngay. Riêng Đồ uống: CONT và Dụng cụ: 1/1, 1/2, CONT, thiết bị khác chỉ hiện trên bảng; tem và siêu dụng cụ lấy theo cột "Dụng cụ: tem", "Dụng cụ: siêu".</p>
+  <p>Các cột xếp giống bảng phía trên, đổi số ở đây thì bảng trên tính lại ngay. Xe 1/1 = 2 tem 2 siêu; xe 1/2, CONT, thiết bị khác của dụng cụ = 1 tem 1 siêu; thiết bị khác của đồ uống = 2 tem, không siêu; chăn = 1 tem. "Tem không siêu" là số tem dụng cụ không kèm siêu.</p>
   <table id="dinhmuc"></table>
   <p>Suối 350ml chuyến Nga nhỏ: trên <input id="nguong" inputmode="numeric"> chai thì thêm 1 tem, không siêu. </p>
   <p>Thùng xốp theo order: chuyến nào có cũng tính, mỗi thùng 1 tem, không siêu.</p>
   <p>Suối order chuyến QN lớn, QN nhỏ, Hàn: đủ mỗi lốc 24 chai thì 1 tem, không siêu; chai lẻ bỏ vào bị order.</p>
   <p>Bị order: chuyến QN lớn, QN nhỏ, Hàn có món order hoặc chai suối lẻ thì dụng cụ thêm 1 tem 1 siêu.</p>
-  <p>Nga lớn, NQZ: mỗi chuyến thêm 5 thiết bị khác ở đồ uống = 10 tem, không siêu.</p>
+  <p>Nga lớn, NQZ: định mức gốc mỗi chuyến có 5 thiết bị khác ở đồ uống = 10 tem, không siêu (sửa ở cột Đồ uống / Thiết bị khác).</p>
+  <p>Thứ Năm (theo ngày bay): mỗi chuyến VJ đầu ngày thêm 1 tem 1 siêu, nằm ở dụng cụ / thiết bị khác.</p>
   <p>Order là các cột màu trong file (macca, rượu vang, chăn, suối 350ml, hạt điều, Pocky, khoai tây, xoài, suối TV 1,5 lít). Máy đang tính: QN lớn, QN nhỏ, Hàn có món order (trừ chăn) thì thêm 1 bị order và tính suối theo lốc; chăn order chỉ tính cho Hàn; Nga nhỏ mới tính suối (trên mốc thì thêm 1 tem), chưa có bị order; Nga lớn, NQZ, Trung Quốc không tính order.</p>
   <p>SU: gõ số chuyến trong ngày, bấm Áp dụng, rồi chọn tên chuyến ở từng dòng. Mỗi chuyến SU luôn cộng thêm 3 xe 1/1 (6 tem, 6 siêu) ở cột 1/1 đồ uống, ngoài số trong bảng định mức. Thứ tự cấp số: Vietjet, rồi SU, rồi Sun.</p>
   <p>Sun: Config có J8 lấy cột Có C, không có J8 lấy cột Không C. Config Y236 thêm 4 thiết bị khác ở đồ uống = 8 tem, không siêu. Quy đổi: xe 1/1 = 2 tem 2 siêu; xe 1/2, cont, rổ = 1 tem 1 siêu.</p>
@@ -116,28 +117,28 @@ textarea{width:100%;box-sizing:border-box}
 // ===== PHẦN TÍNH (không đụng giao diện) =====
 // x11, x12: số xe đồ uống đầu ngày; d11, d12: khi đổi tổ
 const MAC_DINH = {
-  NGA_LON:    {ten:'Nga lớn',     x11:10, x12:13, d11:10, d12:13, dcTem:11, dcSieu:10, chan:6},
-  NQZ:        {ten:'NQZ',         x11:14, x12:11, d11:14, d12:11, dcTem:9,  dcSieu:7,  chan:6},
-  QN_LON:     {ten:'QN lớn',      x11:9,  x12:1,  d11:9,  d12:1,  dcTem:4,  dcSieu:4,  chan:0},
-  NGA_NHO:    {ten:'Nga nhỏ',     x11:7,  x12:1,  d11:7,  d12:1,  dcTem:8,  dcSieu:8,  chan:0},
-  TRUNG_NHIEU:{ten:'Trung nhiều', x11:4,  x12:1,  d11:4,  d12:1,  dcTem:2,  dcSieu:2,  chan:0},
-  TRUNG_IT:   {ten:'Trung ít',    x11:5,  x12:2,  d11:5,  d12:1,  dcTem:1,  dcSieu:1,  chan:0},
-  HAN:        {ten:'Hàn',         x11:3,  x12:1,  d11:3,  d12:0,  dcTem:1,  dcSieu:1,  chan:0},
-  QN_NHO:     {ten:'QN nhỏ',      x11:3,  x12:1,  d11:3,  d12:0,  dcTem:1,  dcSieu:1,  chan:0},
+  NGA_LON:    {ten:'Nga lớn',     x11:10, x12:13, d11:10, d12:13, duKhac:5, dcKhac:11, dcBot:1, chan:6},
+  NQZ:        {ten:'NQZ',         x11:14, x12:11, d11:14, d12:11, duKhac:5, dcKhac:9,  dcBot:2,  chan:6},
+  QN_LON:     {ten:'QN lớn',      x11:9,  x12:1,  d11:9,  d12:1,  dcKhac:4,  chan:0},
+  NGA_NHO:    {ten:'Nga nhỏ',     x11:7,  x12:1,  d11:7,  d12:1,  dcKhac:8,  chan:0},
+  TRUNG_NHIEU:{ten:'Trung nhiều', x11:4,  x12:1,  d11:4,  d12:1,  dcKhac:2,  chan:0},
+  TRUNG_IT:   {ten:'Trung ít',    x11:5,  x12:2,  d11:5,  d12:1,  dcKhac:1,  chan:0},
+  HAN:        {ten:'Hàn',         x11:3,  x12:1,  d11:3,  d12:0,  dcKhac:1,  chan:0},
+  QN_NHO:     {ten:'QN nhỏ',      x11:3,  x12:1,  d11:3,  d12:0,  dcKhac:1,  chan:0},
   // Sun: C = Config có J8 (cột Có C), K = không J8 (cột Không C)
-  SUN_29_K:   {ten:'Sun 2953/2957 không C', x11:2, x12:1, d11:2, d12:1, dcC11:0, dcC12:0, dcCont:2, dcKhac:0, dcTem:2, dcSieu:2, chan:0},
-  SUN_29_C:   {ten:'Sun 2953/2957 có C',    x11:2, x12:2, d11:2, d12:2, dcC11:2, dcC12:0, dcCont:0, dcKhac:0, dcTem:4, dcSieu:4, chan:0},
-  SUN_22_K:   {ten:'Sun 2204 không C',      x11:2, x12:1, d11:2, d12:1, dcC11:0, dcC12:0, dcCont:2, dcKhac:0, dcTem:2, dcSieu:2, chan:0},
-  SUN_22_C:   {ten:'Sun 2204 có C',         x11:2, x12:2, d11:2, d12:2, dcC11:2, dcC12:0, dcCont:0, dcKhac:0, dcTem:4, dcSieu:4, chan:0},
-  SUN_11_K:   {ten:'Sun 11xx không C',      x11:0, x12:1, d11:0, d12:1, dcC11:1, dcC12:1, dcCont:0, dcKhac:1, dcTem:4, dcSieu:4, chan:0},
-  SUN_11_C:   {ten:'Sun 11xx có C',         x11:1, x12:1, d11:1, d12:1, dcC11:2, dcC12:0, dcCont:0, dcKhac:1, dcTem:5, dcSieu:5, chan:0},
+  SUN_29_K:   {ten:'Sun 2953/2957 không C', x11:2, x12:1, d11:2, d12:1, dcC11:0, dcC12:0, dcCont:2, dcKhac:0, chan:0},
+  SUN_29_C:   {ten:'Sun 2953/2957 có C',    x11:2, x12:2, d11:2, d12:2, dcC11:2, dcC12:0, dcCont:0, dcKhac:0, chan:0},
+  SUN_22_K:   {ten:'Sun 2204 không C',      x11:2, x12:1, d11:2, d12:1, dcC11:0, dcC12:0, dcCont:2, dcKhac:0, chan:0},
+  SUN_22_C:   {ten:'Sun 2204 có C',         x11:2, x12:2, d11:2, d12:2, dcC11:2, dcC12:0, dcCont:0, dcKhac:0, chan:0},
+  SUN_11_K:   {ten:'Sun 11xx không C',      x11:0, x12:1, d11:0, d12:1, dcC11:1, dcC12:1, dcCont:0, dcKhac:1, chan:0},
+  SUN_11_C:   {ten:'Sun 11xx có C',         x11:1, x12:1, d11:1, d12:1, dcC11:2, dcC12:0, dcCont:0, dcKhac:1, chan:0},
   // SU: không có file order. H = xe 1/2. Số ở đây là theo bảng, chưa gồm 3 xe 1/1 cộng thêm
-  SU_831:     {ten:'SU 831/837',  x11:0,  x12:2,  d11:0,  d12:2,  dcC11:0, dcC12:5, dcCont:0, dcKhac:0, dcTem:5, dcSieu:5, chan:0},
-  SU_295:     {ten:'SU 295/299',  x11:0,  x12:2,  d11:0,  d12:2,  dcC11:0, dcC12:4, dcCont:0, dcKhac:0, dcTem:4, dcSieu:4, chan:0},
-  SU_841:     {ten:'SU 841',      x11:0,  x12:1,  d11:0,  d12:1,  dcC11:0, dcC12:3, dcCont:0, dcKhac:0, dcTem:3, dcSieu:3, chan:0},
-  SU_833:     {ten:'SU 833',      x11:0,  x12:1,  d11:0,  d12:1,  dcC11:0, dcC12:5, dcCont:0, dcKhac:0, dcTem:5, dcSieu:5, chan:0},
-  NIGHT:      {ten:'Night stop',  x11:0,  x12:0,  d11:0,  d12:0,  dcTem:1,  dcSieu:1,  chan:0},
-  TAY:        {ten:'Tự nhập',     x11:0,  x12:0,  d11:0,  d12:0,  dcTem:0,  dcSieu:0,  chan:0},
+  SU_831:     {ten:'SU 831/837',  x11:0,  x12:2,  d11:0,  d12:2,  dcC11:0, dcC12:5, dcCont:0, dcKhac:0, chan:0},
+  SU_295:     {ten:'SU 295/299',  x11:0,  x12:2,  d11:0,  d12:2,  dcC11:0, dcC12:4, dcCont:0, dcKhac:0, chan:0},
+  SU_841:     {ten:'SU 841',      x11:0,  x12:1,  d11:0,  d12:1,  dcC11:0, dcC12:3, dcCont:0, dcKhac:0, chan:0},
+  SU_833:     {ten:'SU 833',      x11:0,  x12:1,  d11:0,  d12:1,  dcC11:0, dcC12:5, dcCont:0, dcKhac:0, chan:0},
+  NIGHT:      {ten:'Night stop',  x11:0,  x12:0,  d11:0,  d12:0,  dcKhac:1,  chan:0},
+  TAY:        {ten:'Tự nhập',     x11:0,  x12:0,  d11:0,  d12:0,  dcKhac:0,  chan:0},
 };
 const laNight = f=>/night\s*stop/i.test(f.type||'');   // chuyến nằm đêm: 1 tem 1 siêu
 const SUN_CHUA_KIEM = ['SUN_29_C','SUN_22_K','SUN_22_C','SUN_11_C'];   // chưa đối chiếu được với sổ seal
@@ -203,7 +204,28 @@ function apSua(k, sua, moiKhac){   // moiKhac: số tem của 1 thiết bị kh�
 const NGUONG_SUOI = 220;
 const LOC_SUOI = 24;
 const SUOI_THEO_LOC = ['QN_LON','QN_NHO','HAN'];
-const THEM_KHAC = {NGA_LON:5, NQZ:5};   // thiết bị khác đồ uống cố định, mỗi cái 2 tem, không siêu
+// thứ Năm: chuyến VJ đầu ngày thêm 1 tem 1 siêu (order nhập từ thứ Tư)
+const themThu5 = (f,loai,doiTo)=>!doiTo && loai!=='NIGHT' && loai!=='TAY' && /^VJ/i.test(f.flt||'') && new Date(f.ngay+'T00:00:00Z').getUTCDay()===4 ? 1 : 0;
+// định mức máy lưu từ bản cũ: tem, siêu dụng cụ đi theo 2 ô tem, siêu (các ô xe, CONT khi đó chỉ để hiện)
+// đổi sang 4 cột xe sao cho tổng tem, siêu y như bản cũ
+function chuyenDinhMuc(luu){
+  if(!luu?.dm || luu.v>=3) return;
+  for(const [l,m] of Object.entries(luu.dm)){
+    const g = MAC_DINH[l];
+    if(!g) continue;
+    delete m.duCont;   // bản cũ không tính tem cho ô này
+    if(!['dcC11','dcC12','dcCont','dcKhac','dcTem','dcSieu'].some(c=>m[c]!==undefined)) continue;
+    const temGoc = 2*(g.dcC11||0)+(g.dcC12||0)+(g.dcCont||0)+(g.dcKhac||0);
+    const tem = +(m.dcTem ?? temGoc), sieu = +(m.dcSieu ?? temGoc-(g.dcBot||0));
+    const xe = o=>2*(o.dcC11||0)+(o.dcC12||0)+(o.dcCont||0);
+    const giu = {...g, ...m};
+    const chon = xe(giu)<=tem ? giu : xe(g)<=tem ? g : {};   // số xe đã sửa vượt tổng tem thì bỏ
+    for(const c of ['dcC11','dcC12','dcCont']) m[c] = +(chon[c]||0);
+    m.dcKhac = tem-xe(m);
+    m.dcBot = Math.max(0, tem-sieu);
+    delete m.dcTem; delete m.dcSieu;
+  }
+}
 
 function maAmenity(a){ return String(a ?? '').split('+').map(s=>parseInt(s,10)).filter(n=>!isNaN(n)); }
 function phanLoai(a){
@@ -226,23 +248,26 @@ function mucCuaChuyen(f, loai, doiTo, dm, nguong){
   const x11 = (doiTo ? r.d11 : r.x11) + (/^SU_/.test(loai) ? XE11_SU : 0), x12 = doiTo ? r.d12 : r.x12;
   const muc = [];
   const them = (ten,tem,sieu)=>{ if(tem>0 || sieu>0) muc.push({ten,tem,sieu}); };
-  them('Đồ uống', 2*x11+x12, 2*x11+x12);
-  const khac = (f.tbk||0) + (THEM_KHAC[loai]||0);
+  const duCont = r.duCont||0;
+  them('Đồ uống', 2*x11+x12+duCont, 2*x11+x12+duCont);
+  const khac = (f.tbk||0) + (r.duKhac||0);
   them('Thiết bị khác', 2*khac, 0);   // Sun Y236, Nga lớn, NQZ: mỗi thiết bị 2 tem
   if(loai==='NGA_NHO' && f.suoi > nguong) them('Suối', 1, 0);
   if(SUOI_THEO_LOC.includes(loai)) them('Suối lốc', Math.floor(f.suoi/LOC_SUOI), 0);
   them('Thùng xốp', f.xop, 0);
   // bị order (1 tem 1 siêu): có món order khác hoặc chai suối lẻ; chỉ QN lớn, QN nhỏ, Hàn
   const bi = SUOI_THEO_LOC.includes(loai) && (f.coKhac || f.suoi % LOC_SUOI > 0) ? 1 : 0;
-  const n = bi + (loai==='QN_NHO' ? maAmenity(f.amenity).length : 0);
-  them('Dụng cụ', r.dcTem+n, r.dcSieu+n);
+  const n = bi + (loai==='QN_NHO' ? maAmenity(f.amenity).length : 0) + themThu5(f,loai,doiTo);
+  const dc = [r.dcC11||0, r.dcC12||0, r.dcCont||0, (r.dcKhac||0)+n];
+  const temDc = 2*dc[0]+dc[1]+dc[2]+dc[3];
+  them('Dụng cụ', temDc, Math.max(0, temDc-(r.dcBot||0)));
   them('Chăn', r.chan, 0);
   if(loai==='HAN' && f.chanOrder>0) them('Chăn order', 1, 0);
   // Số thiết bị theo 3 nhóm, thứ tự: C11, C12, CONT, thiết bị khác (đúng cột sổ bàn giao seal)
   const soTem = ten=>muc.filter(m=>ten.includes(m.ten)).reduce((n,m)=>n+m.tem,0);
   const tb = {
-    du: [x11, x12, r.duCont||0, soTem(['Suối','Suối lốc','Thùng xốp'])+khac],
-    dc: [r.dcC11||0, r.dcC12||0, r.dcCont||0, r.dcKhac ?? soTem(['Dụng cụ'])],
+    du: [x11, x12, duCont, soTem(['Suối','Suối lốc','Thùng xốp'])+khac],
+    dc,
     chan: soTem(['Chăn','Chăn order']),
   };
   tb.khac = khac;
@@ -253,7 +278,7 @@ function mucCuaChuyen(f, loai, doiTo, dm, nguong){
 function capSo(ds, temDau, sieuDau, dm, nguong){
   let tem = temDau, sieu = sieuDau;
   const hang = ds.map(o=>{
-    const k = apSua(mucCuaChuyen(o.f, o.loai, o.doiTo, dm, nguong), o.sua, o.f.nguon==='sun' || /^9G/i.test(o.f.flt) || THEM_KHAC[o.loai] ? 2 : 1);
+    const k = apSua(mucCuaChuyen(o.f, o.loai, o.doiTo, dm, nguong), o.sua, o.f.nguon==='sun' || /^9G/i.test(o.f.flt) || ['NGA_LON','NQZ'].includes(o.loai) || dm[o.loai]?.duKhac ? 2 : 1);
     if(!k) return {...o, k:null};
     const t0 = tem, s0 = sieu;
     k.muc.forEach(m=>{
@@ -416,6 +441,7 @@ if(typeof document!=='undefined'){
   let dm = goc(), nguong = NGUONG_SUOI, tatCa = [], thieu = [], chon = {}, ketQua = null;
   const luu = kho.doc('temsieu_dm');
   if(luu && !luu.v && luu.dm?.QN_LON) for(const c of ['dcTem','dcSieu']) if(+luu.dm.QN_LON[c]===5) delete luu.dm.QN_LON[c];
+  chuyenDinhMuc(luu);
   if(luu){ for(const k in dm) Object.assign(dm[k], luu.dm?.[k]||{}, {ten:dm[k].ten}); nguong = luu.nguong ?? nguong; }
 
   const thoat = s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -546,9 +572,11 @@ if(typeof document!=='undefined'){
         (f.nguon ? `<div class="khongin"><button data-xoa="${thoat(f.id)}">Xóa chuyến</button></div>` : '');
       const laSu = f.nguon==='su';
       const oTen = laSu ? `<select data-id="${thoat(f.id)}" data-k="su"><option value="">Chọn chuyến</option>`+SU_THU_TU.map(n=>`<option value="SU${n}"${f.flt==='SU'+n?' selected':''}>SU${n}</option>`).join('')+'</select>' : `<b>${thoat(f.flt)}</b>`;
+      const deDc = ['dc0','dc1','dc2','dc3','dcTem','dcSieu'].some(c=>o.sua?.[c]!==undefined);
+      const t5 = o.k && themThu5(f,o.loai,o.doiTo) ? '<div class="khongin">'+(deDc ? 'Thứ Năm: dụng cụ đang sửa tay, kiểm lại +1 tem 1 siêu' : 'Thứ Năm: +1 tem 1 siêu')+'</div>' : '';
       const oLoai = laSu ? (o.loai ? thoat(dm[o.loai].ten)+'<div class="khongin">+'+XE11_SU+' xe 1/1</div>' : '') : `<select data-id="${thoat(f.id)}" data-k="loai">${opt(o.loai)}</select>`;
       h += `<tr class="${daSua?'sua':w.length?'canh':(o.k?'':'bo')}"><td>${f.gio}</td><td>${oTen}</td><td>${thoat(chang(f))}</td><td>${thoat(f.amenity)}</td><td>${thoat(f.type)}</td>
-<td>${oLoai}${w.map(x=>'<div class="khongin">'+x+'</div>').join('')}${nut}</td>
+<td>${oLoai}${t5}${w.map(x=>'<div class="khongin">'+x+'</div>').join('')}${nut}</td>
 <td class="khongin"><select data-id="${thoat(f.id)}" data-k="doiTo"><option value="0">Đầu ngày</option><option value="1"${o.doiTo?' selected':''}>Đổi tổ</option></select></td>
 ${o14.map(v=>'<td>'+v+'</td>').join('')}<td class="ct">${ct}</td></tr>`;
     }
@@ -557,9 +585,13 @@ ${o14.map(v=>'<td>'+v+'</td>').join('')}<td class="ct">${ct}</td></tr>`;
   }
 
   function veDinhMuc(){
-    const cot = [['x11','Xe 1/1 đầu ngày'],['x12','Xe 1/2 đầu ngày'],['d11','Xe 1/1 đổi tổ'],['d12','Xe 1/2 đổi tổ'],['duCont','Đồ uống: CONT'],['dcC11','Dụng cụ: 1/1'],['dcC12','Dụng cụ: 1/2'],['dcCont','Dụng cụ: CONT'],['dcKhac','Dụng cụ: thiết bị khác'],['dcTem','Dụng cụ: tem'],['dcSieu','Dụng cụ: siêu'],['chan','Chăn (tem)']];
-    $('dinhmuc').innerHTML = '<tr><th>Loại</th>'+cot.map(c=>`<th>${c[1]}</th>`).join('')+'</tr>'+
-      Object.entries(dm).filter(([k])=>k!=='TAY').map(([k,v])=>`<tr><td>${v.ten}${/^SU_/.test(k)?' (máy cộng thêm '+XE11_SU+' xe 1/1)':''}</td>`+cot.map(c=>c[0]==='dcKhac' && MAC_DINH[k].dcKhac===undefined ? '<td>theo tem</td>' : `<td><input inputmode="numeric" data-l="${k}" data-c="${c[0]}" value="${v[c[0]]||0}"></td>`).join('')+'</tr>').join('');
+    const nhom = [['Đồ uống',[['x11','1/1'],['x12','1/2'],['duCont','CONT'],['duKhac','Thiết bị khác'],['d11','1/1 đổi tổ'],['d12','1/2 đổi tổ']]],
+      ['Dụng cụ',[['dcC11','1/1'],['dcC12','1/2'],['dcCont','CONT'],['dcKhac','Thiết bị khác'],['dcBot','Tem không siêu']]],
+      ['Chăn',[['chan','Chăn']]]];
+    const cot = nhom.flatMap(g=>g[1]);
+    $('dinhmuc').innerHTML = '<thead><tr><th rowspan="2">Loại chuyến</th>'+nhom.map(g=>`<th colspan="${g[1].length}" class="nhom">${g[0]}</th>`).join('')+'</tr><tr>'+
+      cot.map(c=>`<th>${c[1]}</th>`).join('')+'</tr></thead><tbody>'+
+      Object.entries(dm).filter(([k])=>k!=='TAY').map(([k,v])=>`<tr><td>${v.ten}${/^SU_/.test(k)?' (máy cộng thêm '+XE11_SU+' xe 1/1)':''}</td>`+cot.map(c=>`<td><input inputmode="numeric" data-l="${k}" data-c="${c[0]}" value="${v[c[0]]||0}"></td>`).join('')+'</tr>').join('')+'</tbody>';
     $('nguong').value = nguong;
   }
 
@@ -814,7 +846,7 @@ ${o14.map(v=>'<td>'+v+'</td>').join('')}<td class="ct">${ct}</td></tr>`;
     const khac = {};
     for(const l in dm) for(const c in dm[l])
       if(c!=='ten' && dm[l][c]!==(MAC_DINH[l][c]||0)) (khac[l] = khac[l]||{})[c] = dm[l][c];
-    kho.ghi('temsieu_dm',{v:2, dm:khac, nguong: nguong===NGUONG_SUOI ? undefined : nguong});
+    kho.ghi('temsieu_dm',{v:3, dm:khac, nguong: nguong===NGUONG_SUOI ? undefined : nguong});
   };
   $('dinhmuc').onchange = e=>{
     const {l,c} = e.target.dataset, v = e.target.value.trim();
