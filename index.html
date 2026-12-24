@@ -22,6 +22,11 @@ details{margin-top:12px}
 details input{width:52px}
 @media screen{ #bang.gon .ct{display:none} }
 th.nhom{background:#dde6f3}
+#bang td{white-space:nowrap;line-height:1.25;vertical-align:middle;padding-top:2px;padding-bottom:2px}
+#bang td div{white-space:normal}
+#bang td select{padding:0 2px}
+#bang td.so{white-space:nowrap}
+#bang td.ct{white-space:nowrap;font-size:11px;line-height:1.2}
 #bang td.sl{font-weight:700;font-size:1.15em;border-left:3px solid #333}
 #bang td.so{white-space:nowrap}
 #bang th.sl{border-left:3px solid #333}
@@ -631,7 +636,7 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
   $('apsu').onclick = apSu;
   $('soSu').onkeydown = e=>{ if(e.key==='Enter') apSu(); };
   for(const id of ['thutu','hienve']) $(id).onchange = ve;
-  $('chitiet').checked = window.innerWidth>1100;
+  $('chitiet').checked = false;
   $('chitiet').onchange = ()=>$('bang').classList.toggle('gon', !$('chitiet').checked);
   $('chitiet').onchange();
   for(const id of ['tem','sieu']) $(id).oninput = ve;
