@@ -22,6 +22,12 @@ details{margin-top:12px}
 details input{width:52px}
 @media screen{ #bang.gon .ct{display:none} }
 th.nhom{background:#dde6f3}
+#bang td.sl{font-weight:700;font-size:1.15em;border-left:3px solid #333}
+#bang td.so{white-space:nowrap}
+#bang th.sl{border-left:3px solid #333}
+#bang td.tem,#bang th.tem{background:#fdf0d5}
+#bang td.sieu,#bang th.sieu{background:#dcf0e4}
+#bang tr.canh td.tem,#bang tr.canh td.sieu{background:#fff3c4}
 @media screen and (max-width:1100px){
   body{font-size:12px;margin:4px}
   h1{font-size:14px;margin:0 0 4px}
@@ -50,7 +56,7 @@ textarea{width:100%;box-sizing:border-box}
   th{font-size:10px}
   td{white-space:nowrap}
   select{border:0;appearance:none;padding:0}
-  tr.canh td,tr.sua td{background:none}
+  tr.canh td,tr.sua td,#bang td.tem,#bang td.sieu,#bang th.tem,#bang th.sieu{background:none}
   td input{border:0;padding:0}
 }
 </style>
@@ -547,9 +553,9 @@ if(typeof document!=='undefined'){
     const opt = loai=>'<option value="">Không cấp số</option>'+Object.entries(dm).map(([k,v])=>`<option value="${k}"${k===loai?' selected':''}>${v.ten}</option>`).join('');
     const hai = x=>x.map(t=>'<th>'+t+'</th>').join('');
     let h = '<thead><tr>'+['Giờ','Chuyến','Chặng','Amenity','Type','Loại chuyến'].map(t=>'<th rowspan="2">'+t+'</th>').join('')+
-      '<th rowspan="2" class="khongin">Đồ uống theo</th><th colspan="6" class="nhom">Đồ uống</th><th colspan="6" class="nhom">Dụng cụ</th><th colspan="2" class="nhom">Chăn</th>'+
+      '<th rowspan="2" class="khongin">Đồ uống theo</th><th colspan="8" class="nhom">Đồ uống</th><th colspan="8" class="nhom">Dụng cụ</th><th colspan="2" class="nhom">Chăn</th>'+
       '<th rowspan="2" class="ct">Chi tiết</th></tr><tr>'+
-      hai(['1/1','1/2','CONT','Thiết bị khác','Tem từ - đến','Siêu từ - đến','1/1','1/2','CONT','Thiết bị khác','Tem từ - đến','Siêu từ - đến','Chăn','Tem từ - đến'])+'</tr></thead><tbody>';
+      [0,1].map(()=>hai(['1/1','1/2','CONT','Thiết bị khác'])+'<th class="sl tem">Số tem</th><th class="tem">Tem từ - đến</th><th class="sl sieu">Số siêu</th><th class="sieu">Siêu từ - đến</th>').join('')+hai(['Chăn','Tem từ - đến'])+'</tr></thead><tbody>';
     let n = 0, nNight = 0, tT = 0, tS = 0, t11 = 0, t12 = 0;
     for(const o of kq.hang){
       const f = o.f, w = canhBao(f,o);
@@ -565,9 +571,16 @@ if(typeof document!=='undefined'){
         [['du0',0,o.k.tb.du[0]],['du1',1,o.k.tb.du[1]],['du2',2,o.k.tb.du[2]],['du3',3,o.k.tb.du[3]],
          ['dc0',6,o.k.tb.dc[0]],['dc1',7,o.k.tb.dc[1]],['dc2',8,o.k.tb.dc[2]],['dc3',9,o.k.tb.dc[3]],['chan',12,o.k.tb.chan]]
           .forEach(([ten,i,v])=>o14[i] = nhap(ten,v||''));
-        if(tay) [['duTem',4,trongDu,'tem'],['duSieu',5,trongDu,'sieu'],['dcTem',10,laDc,'tem'],['dcSieu',11,laDc,'sieu']]
-          .forEach(([ten,i,loc,l])=>o14[i] = nhap(ten,tong(loc,l))+(o14[i]?'<br>'+o14[i]:''));
       }
+      // ô tem, siêu tách đôi: số lượng | số thứ tự từ - đến
+      const TACH = {4:['duTem','tem',false],5:['duSieu','sieu',false],10:['dcTem','tem',true],11:['dcSieu','sieu',true]};
+      const oBang = o14.map((v,i)=>{
+        if(!TACH[i]) return '<td>'+v+'</td>';
+        const [ten,l,laDungCu] = TACH[i];
+        const sl = !o.k ? '' : o.k.muc.filter(m=>laDungCu ? m.ten==='Dụng cụ' : !['Dụng cụ','Chăn','Chăn order'].includes(m.ten)).reduce((n,m)=>n+m[l],0);
+        const oSl = !o.k ? '' : tay ? `<input inputmode="numeric" data-id="${thoat(f.id)}" data-f="${ten}" value="${sl}">` : (sl||'');
+        return `<td class="sl ${l}">${oSl}</td><td class="so ${l}">${v}</td>`;
+      }).join('');
       const nut = (daSua ? `<div class="khongin">đã sửa tay <button data-bo="${thoat(f.id)}">Bỏ sửa</button></div>` : '')+
         (f.nguon ? `<div class="khongin"><button data-xoa="${thoat(f.id)}">Xóa chuyến</button></div>` : '');
       const laSu = f.nguon==='su';
@@ -578,7 +591,7 @@ if(typeof document!=='undefined'){
       h += `<tr class="${daSua?'sua':w.length?'canh':(o.k?'':'bo')}"><td>${f.gio}</td><td>${oTen}</td><td>${thoat(chang(f))}</td><td>${thoat(f.amenity)}</td><td>${thoat(f.type)}</td>
 <td>${oLoai}${t5}${w.map(x=>'<div class="khongin">'+x+'</div>').join('')}${nut}</td>
 <td class="khongin"><select data-id="${thoat(f.id)}" data-k="doiTo"><option value="0">Đầu ngày</option><option value="1"${o.doiTo?' selected':''}>Đổi tổ</option></select></td>
-${o14.map(v=>'<td>'+v+'</td>').join('')}<td class="ct">${ct}</td></tr>`;
+${oBang}<td class="ct">${ct}</td></tr>`;
     }
     $('bang').innerHTML = all.length ? h+'</tbody>' : '';
     $('tong').textContent = all.length ? `${n} chuyến cấp số${nNight?' (gồm '+nNight+' night stop)':''} · ${t11} xe 1/1 · ${t12} xe 1/2 · ${tT} tem · ${tS} siêu`+(coSo?` · Số tiếp theo: tem ${dang(kq.temSau,t.length)}, siêu ${dang(kq.sieuSau,s.length)}`:'') : '';
