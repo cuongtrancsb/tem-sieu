@@ -758,6 +758,7 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
     const loi = URL.createObjectURL(new Blob([await giaiNen(window.DOCANH.wasm)], {type:'application/wasm'}));
     ort.env.wasm.wasmPaths = {'ort-wasm-simd.wasm':loi, 'ort-wasm.wasm':loi};
     const phien = await ort.InferenceSession.create(await giaiNen(window.DOCANH.mo), {executionProviders:['wasm']});
+    window.DOCANH.wasm = window.DOCANH.mo = null;
     return phienDoc = {phien, chu:['', ...window.DOCANH.chu, ' ']};
   }
   async function docMotO(bo, o){
@@ -809,16 +810,19 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
     return w;
   }
   let dangDocAnh = false;
-  async function docAnh(tepAnh){
+  async function docAnh(tepAnh, chiVJ){
     if(!tepAnh || dangDocAnh) return;
     dangDocAnh = true;
-    const bao = t=>{ $('baothem').textContent = t; };
+    const bao = t=>{ $('baothem').textContent = t; if(t) try{ localStorage.setItem('tsDangDoc', t); }catch(e){} };
     try{
       bao('Đang mở bộ đọc ảnh (lần đầu hơi lâu)...');
       const img = new Image(); img.src = URL.createObjectURL(tepAnh); await img.decode();
+      $('soatVJ').textContent = 'Đã nhận ảnh. Đang đọc, giữ nguyên màn hình này...';
+      await new Promise(x=>setTimeout(x,60));
       const baoVJ = t=>{ $('soatVJ').textContent = t; bao(t); };
       const vj = await vjDocAnh(img, baoVJ);
       if(vj){ vjVao(vj); bao(''); return; }
+      if(chiVJ) throw new Error('không nhận ra bảng Vietjet (ảnh '+img.naturalWidth+' x '+img.naturalHeight+'). Dùng ảnh chụp màn hình gốc, thấy đủ dòng tiêu đề, không chụp nghiêng.');
       $('soatVJ').textContent = '';
       $('anhSun').closest('details').open = true;
       img.style.maxWidth='100%'; $('xemAnh').replaceChildren(img);
@@ -829,9 +833,11 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
       const w = [...canh, ...kiemAnh(dong, r.ds, caoDong)];
       bao($('baothem').textContent + ' · Đọc từ ảnh: dò lại giờ, chặng, Config với ảnh ở trên.' + (w.length ? ' · CẦN XEM LẠI: '+w.join(' · ') : ''));
     }catch(e){ bao('Không đọc được ảnh: '+e.message); $('soatVJ').textContent = 'Không đọc được ảnh: '+e.message; }
-    finally{ dangDocAnh = false; }
+    finally{ dangDocAnh = false; try{ localStorage.removeItem('tsDangDoc'); }catch(e){} }
   }
-  $('anhVJ').onchange = e=>{ docAnh(e.target.files[0]); e.target.value=''; };
+  $('anhVJ').onchange = async e=>{ const o=e.target; await docAnh(o.files[0], true); o.value=''; };
+  try{ const cu=localStorage.getItem('tsDangDoc'); if(cu){ localStorage.removeItem('tsDangDoc');
+    $('soatVJ').textContent='LẦN ĐỌC ẢNH TRƯỚC BỊ DỪNG GIỮA CHỪNG (máy có thể hết bộ nhớ). Bước đang làm: '+cu+'. Chụp màn hình dòng này gửi lại.'; } }catch(e){}
   $('anhSun').onchange = e=>{ docAnh(e.target.files[0]); e.target.value=''; };
   document.addEventListener('paste', e=>{
     const a = [...e.clipboardData.items].find(i=>i.type.startsWith('image/'));
@@ -847,7 +853,7 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
 
   function vjMatNa(c){
     const w=c.width, h=c.height, p=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
-    const g=new Uint8Array(w*h), S=new Float64Array((w+1)*(h+1)), m=new Uint8Array(w*h);
+    const g=new Uint8Array(w*h), S=new Uint32Array((w+1)*(h+1)), m=new Uint8Array(w*h);
     for(let y=0,i=0;y<h;y++){ let t=0; for(let x=0;x<w;x++,i++){ g[i]=Math.round(.299*p[4*i]+.587*p[4*i+1]+.114*p[4*i+2]); t+=g[i]; S[(y+1)*(w+1)+x+1]=S[y*(w+1)+x+1]+t; } }
     for(let y=0,i=0;y<h;y++){ const a=Math.max(0,y-20), b=Math.min(h,y+21);
       for(let x=0;x<w;x++,i++){ const l=Math.max(0,x-20), r=Math.min(w,x+21);
@@ -921,7 +927,9 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
     return ra;
   }
   // đọc một ô, chỉ cho ra các ký tự được phép của cột; trả về [chữ, độ chắc thấp nhất]
+  const nhuong = ()=>new Promise(ok=>{ const k=new MessageChannel(); k.port1.onmessage=()=>{ k.port1.close(); ok(); }; k.port2.postMessage(0); });
   async function vjChay(bo, o, cho){
+    await nhuong();
     const rong=Math.ceil(48*o.width/o.height), W=Math.max(320,rong);
     const c=document.createElement('canvas'); c.width=rong; c.height=48;
     const t=c.getContext('2d',{willReadFrequently:true}); t.imageSmoothingQuality='high'; t.drawImage(o,0,0,rong,48);
