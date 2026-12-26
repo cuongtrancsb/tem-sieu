@@ -8,6 +8,7 @@
 body{font:14px/1.4 "Segoe UI",Arial,sans-serif;margin:12px;color:#111}
 h1{font-size:18px;margin:0 0 8px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}
+.bar[hidden]{display:none}
 .bar label{display:flex;flex-direction:column;font-size:12px;color:#444}
 input,select,button{font:inherit;padding:4px 6px}
 table{border-collapse:collapse;width:100%}
@@ -89,13 +90,14 @@ textarea{width:100%;box-sizing:border-box}
   <label>2. Ngày bay<select id="ngay"></select></label>
   <label>3. Số tem đầu tiên<input id="tem" inputmode="numeric" size="9"></label>
   <label>4. Số siêu đầu tiên<input id="sieu" inputmode="numeric" size="9"></label>
-  <label>Thứ tự cấp số<select id="thutu"><option value="gio">Theo giờ bay</option><option value="file">Theo thứ tự trong file</option></select></label>
+  <label>Thứ tự cấp số<select id="thutu"><option value="gio">Theo giờ bay</option><option value="loai">Theo loại chuyến</option><option value="file">Theo thứ tự trong file</option></select></label>
   <label>Hiện cả chuyến về<input type="checkbox" id="hienve"></label>
   <label>Chi tiết<input type="checkbox" id="chitiet"></label>
   <label>Gõ đè số tem, siêu<input type="checkbox" id="suatay"></label>
   <button id="in">In</button>
   <button id="csv">Tải bảng (.csv)</button>
 </div>
+<div class="bar khongin" id="nhomloai" hidden></div>
 <div class="bar khongin">
   <label>SU: số chuyến<input id="soSu" inputmode="numeric" size="3"></label>
   <button id="apsu">Áp dụng</button>
@@ -125,7 +127,7 @@ textarea{width:100%;box-sizing:border-box}
   <p>Nga lớn, NQZ: định mức gốc mỗi chuyến có 5 thiết bị khác ở đồ uống = 10 tem, không siêu (sửa ở cột Đồ uống / Thiết bị khác).</p>
   <p>Thứ Năm (theo ngày bay): mỗi chuyến VJ đầu ngày thêm 1 tem 1 siêu, nằm ở dụng cụ / thiết bị khác.</p>
   <p>Order là các cột màu trong file (macca, rượu vang, chăn, suối 350ml, hạt điều, Pocky, khoai tây, xoài, suối TV 1,5 lít). Máy đang tính: QN lớn, QN nhỏ, Hàn có món order (trừ chăn) thì thêm 1 bị order và tính suối theo lốc; chăn order chỉ tính cho Hàn; Nga nhỏ mới tính suối (trên mốc thì thêm 1 tem), chưa có bị order; Nga lớn, NQZ, Trung Quốc không tính order.</p>
-  <p>SU: gõ số chuyến trong ngày, bấm Áp dụng, rồi chọn tên chuyến ở từng dòng. Mỗi chuyến SU luôn cộng thêm 3 xe 1/1 (6 tem, 6 siêu) ở cột 1/1 đồ uống, ngoài số trong bảng định mức. Thứ tự cấp số: Vietjet, rồi SU, rồi Sun.</p>
+  <p>SU: gõ số chuyến trong ngày, bấm Áp dụng, rồi chọn tên chuyến ở từng dòng. Mỗi chuyến SU luôn cộng thêm 3 xe 1/1 (6 tem, 6 siêu) ở cột 1/1 đồ uống, ngoài số trong bảng định mức. Thứ tự cấp số: Vietjet, rồi SU, rồi Sun. Chọn "Theo loại chuyến" thì trong mỗi hãng các chuyến cùng loại đứng liền nhau.</p>
   <p>Sun: Config có J8 lấy cột Có C, không có J8 lấy cột Không C. Config Y236 thêm 4 thiết bị khác ở đồ uống = 8 tem, không siêu. Quy đổi: xe 1/1 = 2 tem 2 siêu; xe 1/2, cont, rổ = 1 tem 1 siêu.</p>
   <p>Night stop (chuyến về ghi NIGHTSTOP): mỗi chuyến 1 tem 1 siêu, nằm ở dụng cụ / thiết bị khác, cấp số sau các chuyến đi của Vietjet, trước SU.</p>
   <p>Loại chuyến đã chọn tay được nhớ lại lần sau; đổi loại thì số sửa tay của chuyến đó bị bỏ.</p>
@@ -551,15 +553,46 @@ if(typeof document!=='undefined'){
     return w;
   }
 
+  // thứ tự các nhóm loại chuyến: mặc định theo bảng định mức, người dùng xếp lại thì nhớ
+  let nhoNhom = kho.doc('temsieu_thutuloai') || [];
+  function thuTuLoai(){
+    const co = Object.keys(dm).filter(k=>k!=='NIGHT');
+    const nho = nhoNhom.filter(k=>co.includes(k));
+    return [...nho, ...co.filter(k=>!nho.includes(k))];
+  }
+  function veNhom(vao){
+    const o = $('nhomloai');
+    o.hidden = $('thutu').value!=='loai';
+    const coMat = thuTuLoai().filter(k=>vao.some(x=>x.loai===k));
+    o.hidden = o.hidden || !coMat.length;
+    o.innerHTML = '<span>Thứ tự nhóm (bấm một nhóm để đưa lên trước một bậc):</span>' +
+      coMat.map((k,i)=>`<button data-len="${k}">${i+1}. ${thoat(dm[k].ten)}</button>`).join('') + '<button data-goc="1">Về mặc định</button>';
+  }
+  $('nhomloai').onclick = e=>{
+    if(e.target.dataset.goc){ nhoNhom = []; kho.ghi('temsieu_thutuloai', nhoNhom); return ve(); }
+    const k = e.target.dataset.len; if(!k) return;
+    const nut = [...$('nhomloai').querySelectorAll('[data-len]')].map(b=>b.dataset.len), i = nut.indexOf(k);
+    if(i<1) return;
+    const tt = thuTuLoai(), truoc = nut[i-1];
+    tt.splice(tt.indexOf(k),1); tt.splice(tt.indexOf(truoc),0,k);
+    nhoNhom = tt; kho.ghi('temsieu_thutuloai', tt); ve();
+  };
+
   function ve(){
     const ngay = $('ngay').value;
     const all = gop(), tay = $('suatay').checked;
     let ds = all.filter(f=>f.ngay===ngay);
-    if($('thutu').value==='gio') ds.sort((a,b)=>(a.gio||'99').localeCompare(b.gio||'99') || a.thuTu-b.thuTu);
+    if($('thutu').value!=='file') ds.sort((a,b)=>(a.gio||'99').localeCompare(b.gio||'99') || a.thuTu-b.thuTu);
     const t = $('tem').value.trim(), s = $('sieu').value.trim();
     const coSo = /^\d+$/.test(t) && /^\d+$/.test(s);
     const vao = ds.map(f=>({f, ...macDinhChon(f), ...chon[khoa(f)], sua:sua[khoa(f)]}));
     vao.sort((a,b)=>hang(a.f)-hang(b.f) || (a.loai==='NIGHT')-(b.loai==='NIGHT'));   // trong mỗi hãng: night stop cấp số sau cùng
+    // theo loại chuyến: vẫn hãng trước (Vietjet, SU, Sun), trong mỗi hãng gom theo nhóm rồi theo giờ; night stop sau cùng của hãng
+    if($('thutu').value==='loai'){
+      const tt = thuTuLoai(), bac = o=>!o.loai ? tt.length+1 : o.loai==='NIGHT' ? tt.length : tt.indexOf(o.loai);
+      vao.sort((a,b)=>hang(a.f)-hang(b.f) || bac(a)-bac(b) || (a.f.gio||'99').localeCompare(b.f.gio||'99') || a.f.thuTu-b.f.thuTu);
+    }
+    veNhom(vao);
     const kq = capSo(vao, coSo?+t:1, coSo?+s:1, dm, nguong);
     ketQua = {...kq, coSo, wt:t.length, ws:s.length, ngay};
     $('tieude').textContent = ngay ? '— ngày '+viet(ngay) : '';
@@ -644,7 +677,9 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
   $('ngay').onchange = ()=>{ xoaSo(); datSoSu(); ve(); };
   $('apsu').onclick = apSu;
   $('soSu').onkeydown = e=>{ if(e.key==='Enter') apSu(); };
-  for(const id of ['thutu','hienve']) $(id).onchange = ve;
+  $('thutu').value = ['gio','loai','file'].includes(kho.doc('temsieu_kieuthutu')) ? kho.doc('temsieu_kieuthutu') : 'gio';
+  $('thutu').onchange = ()=>{ kho.ghi('temsieu_kieuthutu', $('thutu').value); ve(); };
+  $('hienve').onchange = ve;
   $('chitiet').checked = false;
   $('chitiet').onchange = ()=>$('bang').classList.toggle('gon', !$('chitiet').checked);
   $('chitiet').onchange();
