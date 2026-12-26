@@ -64,6 +64,13 @@ textarea{width:100%;box-sizing:border-box}
   tr.canh td,tr.sua td,#bang td.tem,#bang td.sieu,#bang th.tem,#bang th.sieu{background:none}
   td input{border:0;padding:0}
 }
+  #soatVJ p{margin:6px 0}
+  #soatVJ .vjloi{background:#fff3c4;padding:4px 8px;font-weight:bold}
+  .vjluoi{display:flex;flex-wrap:wrap;gap:8px}
+  .vjluoi label{display:flex;flex-direction:column;gap:2px;border:2px solid #e0a800;padding:4px;font-size:12px;max-width:220px}
+  .vjluoi label.daxem{border-color:#2e7d32}
+  .vjluoi canvas{height:30px;width:auto;max-width:200px;object-fit:contain;align-self:flex-start}
+  .vjluoi input{width:110px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -77,7 +84,8 @@ textarea{width:100%;box-sizing:border-box}
 <body>
 <h1>Cấp số tem, siêu theo lịch bay <span id="tieude"></span></h1>
 <div class="bar khongin">
-  <label>1. File lịch bay (.xlsx)<input type="file" id="file" accept=".xlsx"></label>
+  <label>1. Ảnh order Vietjet (chọn hoặc dán)<input type="file" id="anhVJ" accept="image/*"></label>
+  <label>hoặc file lịch bay (.xlsx)<input type="file" id="file" accept=".xlsx"></label>
   <label>2. Ngày bay<select id="ngay"></select></label>
   <label>3. Số tem đầu tiên<input id="tem" inputmode="numeric" size="9"></label>
   <label>4. Số siêu đầu tiên<input id="sieu" inputmode="numeric" size="9"></label>
@@ -93,6 +101,7 @@ textarea{width:100%;box-sizing:border-box}
   <button id="apsu">Áp dụng</button>
   <span id="baosu"></span>
 </div>
+<div id="soatVJ" class="khongin"></div>
 <details class="khongin">
   <summary>Thêm chuyến: dán order Sun, hoặc tự nhập</summary>
   <p><b>Đọc từ ảnh chụp bảng order:</b> <input type="file" id="anhSun" accept="image/*"> (máy tính: chụp màn hình rồi bấm Ctrl+V cũng được)</p>
@@ -807,6 +816,11 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
     try{
       bao('Đang mở bộ đọc ảnh (lần đầu hơi lâu)...');
       const img = new Image(); img.src = URL.createObjectURL(tepAnh); await img.decode();
+      const baoVJ = t=>{ $('soatVJ').textContent = t; bao(t); };
+      const vj = await vjDocAnh(img, baoVJ);
+      if(vj){ vjVao(vj); bao(''); return; }
+      $('soatVJ').textContent = '';
+      $('anhSun').closest('details').open = true;
       img.style.maxWidth='100%'; $('xemAnh').replaceChildren(img);
       const {dong, caoDong, canh} = await docBang(img, bao);
       const chu = dong.join('\n'), r = docSun(chu, $('ngay').value);
@@ -814,14 +828,282 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
       $('sun').value = chu; $('docsun').onclick();
       const w = [...canh, ...kiemAnh(dong, r.ds, caoDong)];
       bao($('baothem').textContent + ' · Đọc từ ảnh: dò lại giờ, chặng, Config với ảnh ở trên.' + (w.length ? ' · CẦN XEM LẠI: '+w.join(' · ') : ''));
-    }catch(e){ bao('Không đọc được ảnh: '+e.message); }
+    }catch(e){ bao('Không đọc được ảnh: '+e.message); $('soatVJ').textContent = 'Không đọc được ảnh: '+e.message; }
     finally{ dangDocAnh = false; }
   }
+  $('anhVJ').onchange = e=>{ docAnh(e.target.files[0]); e.target.value=''; };
   $('anhSun').onchange = e=>{ docAnh(e.target.files[0]); e.target.value=''; };
   document.addEventListener('paste', e=>{
     const a = [...e.clipboardData.items].find(i=>i.type.startsWith('image/'));
-    if(a && !e.clipboardData.getData('text/plain').trim()){ e.preventDefault(); $('anhSun').closest('details').open = true; docAnh(a.getAsFile()); }
+    if(a && !e.clipboardData.getData('text/plain').trim()){ e.preventDefault(); docAnh(a.getAsFile()); }
   });
+  // ===== Đọc ảnh order Vietjet: dựng lưới theo đường kẻ, tìm cột theo nội dung và tiêu đề, mỗi ô đọc tối đa 3 lần rồi đối chiếu =====
+  const VJ_SO = '0123456789';
+  const VJ_CHO = {ngay:VJ_SO+'/', amenity:VJ_SO+'+', type:null, flt:'VJ'+VJ_SO, dep:'ABCDEFGHIJKLMNOPQRSTUVWXYZ', arr:'ABCDEFGHIJKLMNOPQRSTUVWXYZ', std:VJ_SO+':'};
+  const VJ_MAU = {ngay:/^\d\d\/\d\d$/, amenity:/^\d{1,2}(\+\d)?$/, flt:/^VJ\d{3,4}$/, dep:/^[A-Z]{3}$/, arr:/^[A-Z]{3}$/, std:/^\d{1,2}:\d\d$/};
+  const VJ_TEN = {ngay:'Ngày', amenity:'Amenity', type:'Type', flt:'Số hiệu', dep:'Đi', arr:'Đến', std:'Giờ', suoi:'Suối 350', xop1:'Thùng xốp nhỏ', xop2:'Thùng xốp lớn', chan1:'Chăn 3 in 1', chan2:'Chăn + gối', maccanho:'Macca nho khô', ruou:'Rượu vang', hatdieu:'Hạt điều', pocky:'Pocky', macca:'Macca muối', khoai:'Khoai tây', xoai:'Xoài', suoitv:'Suối TV'};
+  // thứ tự cột tính từ cột Suối 350ml, kèm chữ để nhận ra trên dòng tiêu đề
+  const VJ_DAY = [['maccanho',-4,/macc|nhokh/],['ruou',-3,/ruou|vang/],['chan1',-2,/chan|tien/],['chan2',-1,/chan|goi/],['suoi',0,/suoi|350/],['hatdieu',1,/hat|dieu|preb/],['pocky',2,/pock|ocky/],['macca',3,/macc|muoi/],['khoai',4,/khoa|lay/],['xoai',5,/xoai|gds|delu/],['suoitv',6,/tv|15l/],['xop1',7,/xop|thun|hung/],['xop2',8,/xop|thun|lon/]];
+
+  function vjMatNa(c){
+    const w=c.width, h=c.height, p=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
+    const g=new Uint8Array(w*h), S=new Float64Array((w+1)*(h+1)), m=new Uint8Array(w*h);
+    for(let y=0,i=0;y<h;y++){ let t=0; for(let x=0;x<w;x++,i++){ g[i]=Math.round(.299*p[4*i]+.587*p[4*i+1]+.114*p[4*i+2]); t+=g[i]; S[(y+1)*(w+1)+x+1]=S[y*(w+1)+x+1]+t; } }
+    for(let y=0,i=0;y<h;y++){ const a=Math.max(0,y-20), b=Math.min(h,y+21);
+      for(let x=0;x<w;x++,i++){ const l=Math.max(0,x-20), r=Math.min(w,x+21);
+        const tb=(S[b*(w+1)+r]-S[a*(w+1)+r]-S[b*(w+1)+l]+S[a*(w+1)+l])/((b-a)*(r-l));
+        m[i] = g[i]<=tb-12 || g[i]<90 ? 1 : 0; } }
+    return {w,h,p,g,m};
+  }
+  function vjGoc({w,h,m}){
+    const ds=[];
+    for(let y=1;y<h;y+=3) for(let x=1;x<w;x+=3) if(m[y*w+x]) ds.push(x/3,y/3);
+    let tot=0, diem=-1;
+    for(let q=-20;q<=20;q++){
+      const g=q/10, sn=Math.sin(g*Math.PI/180), co=Math.cos(g*Math.PI/180), t=new Float64Array(Math.ceil(h/3)+400);
+      for(let i=0;i<ds.length;i+=2) t[Math.round(ds[i]*sn+ds[i+1]*co)+200]++;
+      let v=0; for(const n of t) v+=n*n;
+      if(v>diem){ diem=v; tot=g; }
+    }
+    return Math.abs(tot)<.08 ? 0 : tot;
+  }
+  const vjGiua = a=>[...a].sort((x,y)=>x-y)[a.length>>1]||0;
+  function vjLuoi({w,h,m}){
+    const ds=[];
+    for(let y=0;y<h;y++){ let dai=0, max=0;
+      for(let x=0;x<w;x++){ if(m[y*w+x]||(y>0&&m[(y-1)*w+x])||(y<h-1&&m[(y+1)*w+x])){ if(++dai>max) max=dai; } else dai=0; }
+      if(max>w*.4) ds.push(y); }
+    const ngang=gomDuong(ds);
+    let hang=[];
+    for(let i=0;i+1<ngang.length;i++){ const a=ngang[i][1]+1, b=ngang[i+1][0]-1; if(b-a+1>=14) hang.push([a,b]); }
+    // đường kẻ bị mất khi ảnh nhỏ: dòng cao gấp đôi, gấp ba thì chia lại
+    const med=vjGiua(hang.map(([a,b])=>b-a+1)), moi=[];
+    for(const [a,b] of hang){
+      const c=b-a+1, n=Math.round(c/(med+1));
+      if(n>=2 && n<=3 && Math.abs(c-n*med-(n-1))<=4){
+        for(let j=0;j<n;j++) moi.push([Math.floor(a+j*c/n), Math.floor(a+(j+1)*c/n)-1, j>0]);
+      } else moi.push([a,b,false]);
+    }
+    hang=moi;
+    const phieu=new Int32Array(w);
+    for(const [y0,y1] of hang) for(let x=0;x<w;x++){ let n=0;
+      for(let y=y0;y<=y1;y++) if(m[y*w+x]||(x>0&&m[y*w+x-1])||(x<w-1&&m[y*w+x+1])) n++;
+      if(n>=(y1-y0+1)*.95) phieu[x]++; }
+    const d=[]; for(let x=0;x<w;x++) if(phieu[x]>hang.length*.45) d.push(x);
+    const doc=gomDuong(d), cot=[];
+    for(let i=0;i+1<doc.length;i++){ const a=doc[i][1]+1, b=doc[i+1][0]-1; if(b-a+1>9) cot.push([a,b]); }
+    return {hang,cot};
+  }
+  // cắt sát chữ rồi phóng lên cao 32; ô trống hoặc gạch ngang trả về []
+  function vjCatO(anh, c, x0,y0,x1,y1, socach){
+    const ra=[];
+    for(const [le,chuan,dem] of [[2,true,16],[2,false,16],[1,true,8]].slice(0,socach)){
+      const l=x0+le, t=y0+le, sw=x1+1-le-l, sh=y1+1-le-t;
+      if(sw<2||sh<2) return [];
+      const g=[]; for(let y=t;y<t+sh;y++) for(let x=l;x<l+sw;x++) g.push(anh.p[4*(y*anh.w+x)+1]);
+      const nguong=vjGiua(g)-50;
+      let a=sw,b=-1,d=sh,e=-1,n=0;
+      for(let j=0;j<sh;j++) for(let i=0;i<sw;i++) if(g[j*sw+i]<nguong){ n++; if(i<a)a=i; if(i>b)b=i; if(j<d)d=j; if(j>e)e=j; }
+      if(n<8) return [];
+      const rong=b-a+1, cao=e-d+1;
+      if(cao<sh*.25 && rong>cao) return [];
+      const ch=Math.min(sh-d, Math.max(cao, Math.floor(sh*.2)));
+      const o=document.createElement('canvas'); o.width=rong; o.height=ch;
+      const ox=o.getContext('2d',{willReadFrequently:true}); ox.drawImage(c,l+a,t+d,rong,ch,0,0,rong,ch);
+      if(chuan){ const im=ox.getImageData(0,0,rong,ch), p=im.data; let lo=255, hi=0;
+        for(let i=0;i<p.length;i+=4){ const v=p[i+1]; p[i]=v; if(v<lo)lo=v; if(v>hi)hi=v; }
+        for(let i=0;i<p.length;i+=4){ const v=(p[i]-lo)*255/Math.max(1,hi-lo); p[i]=p[i+1]=p[i+2]=v; }
+        ox.putImageData(im,0,0); }
+      const nw=Math.max(1,Math.round(rong*32/ch)), k=document.createElement('canvas'); k.width=nw+2*dem; k.height=32+2*dem;
+      const kx=k.getContext('2d'); kx.fillStyle='#fff'; kx.fillRect(0,0,k.width,k.height); kx.imageSmoothingQuality='high'; kx.drawImage(o,0,0,rong,ch,dem,dem,nw,32);
+      ra.push(k);
+    }
+    return ra;
+  }
+  // đọc một ô, chỉ cho ra các ký tự được phép của cột; trả về [chữ, độ chắc thấp nhất]
+  async function vjChay(bo, o, cho){
+    const rong=Math.ceil(48*o.width/o.height), W=Math.max(320,rong);
+    const c=document.createElement('canvas'); c.width=rong; c.height=48;
+    const t=c.getContext('2d',{willReadFrequently:true}); t.imageSmoothingQuality='high'; t.drawImage(o,0,0,rong,48);
+    const p=t.getImageData(0,0,rong,48).data, v=new Float32Array(3*48*W);
+    for(let y=0;y<48;y++) for(let x=0;x<rong;x++) for(let m=0;m<3;m++) v[m*48*W+y*W+x] = p[4*(y*rong+x)+2-m]/127.5-1;
+    const ra=await bo.phien.run({[bo.phien.inputNames[0]]: new ort.Tensor('float32', v, [1,3,48,W])});
+    const r=ra[bo.phien.outputNames[0]], [,T,C]=r.dims;
+    const duoc=[0]; for(let i=1;i<C;i++) if(!cho || cho.includes(bo.chu[i])) duoc.push(i);
+    let kq='', truoc=0, chac=1, co=false;
+    for(let i=0;i<T;i++){
+      let j=0; for(const q of duoc) if(r.data[i*C+q]>r.data[i*C+j]) j=q;
+      if(j && j!==truoc){ kq+=bo.chu[j]; chac=Math.min(chac,r.data[i*C+j]); co=true; }
+      truoc=j;
+    }
+    return [kq.trim(), co?chac:0];
+  }
+  function vjKhac(a,b){
+    const d=[...Array(b.length+1).keys()];
+    for(let i=1;i<=a.length;i++){ let cheo=d[0]; d[0]=i; for(let j=1;j<=b.length;j++){ const t=d[j]; d[j]=Math.min(d[j]+1, d[j-1]+1, cheo+(a[i-1]===b[j-1]?0:1)); cheo=t; } }
+    return d[b.length];
+  }
+  function vjChuan(n,v){
+    if(n==='type' && v){
+      const s=v.toUpperCase().replace(/[^A-Z]/g,'');
+      for(const [k,ten] of [['DAUNGAY','ĐẦU NGÀY'],['DOITO','ĐỔI TỔ'],['NIGHTSTOP','NIGHTSTOP'],['TOPUP','TOPUP']]) if(vjKhac(s,k)<=k.length*.4) return ten;
+      return v;
+    }
+    if(!(n in VJ_CHO) && /^[- ]*$/.test(v)) return '';
+    return n in VJ_MAU ? v.replace(/\s/g,'') : v;
+  }
+  async function vjDocO(bo, anh, c, x0,y0,x1,y1, n){
+    const os=vjCatO(anh,c,x0,y0,x1,y1,3);
+    if(!os.length) return {v:'', nghi:false};
+    const cho = n in VJ_CHO ? VJ_CHO[n] : VJ_SO+'-', mau=VJ_MAU[n], ds=[];
+    for(const o of os){
+      const [chu,t]=await vjChay(bo,o,cho); ds.push([vjChuan(n,chu),t]);
+      // lần đầu đã chắc và đúng dạng thì thôi, đỡ tốn thời gian
+      if(ds.length===1 && t>.97 && ds[0][0] && (!mau || mau.test(ds[0][0]))) return {v:ds[0][0], nghi:false};
+    }
+    const diem=new Map();
+    for(const [v,t] of ds) diem.set(v, (diem.get(v)||0) + (t+.05)*(!mau||mau.test(v)?1:.2));
+    const v=[...diem].sort((a,b)=>b[1]-a[1])[0][0];
+    return {v, nghi: !v || diem.size>1 || Math.max(...ds.map(d=>d[1]))<.8 || (!!mau && !mau.test(v))};
+  }
+  // chữ tiêu đề: tách từng dòng chữ trong ô rồi ghép, bỏ dấu
+  async function vjTieuDe(bo, anh, c, x0,y0,x1,y1){
+    const l=x0+2, sw=x1-1-l; if(sw<4) return '';
+    const g=[]; for(let y=y0+1;y<y1;y++) for(let x=l;x<l+sw;x++) g.push(anh.g[y*anh.w+x]);
+    const nen=vjGiua(g), dong=[];
+    let dau=-1;
+    for(let y=y0+1;y<=y1;y++){
+      let n=0; if(y<y1) for(let x=l;x<l+sw;x++) if(Math.abs(anh.g[y*anh.w+x]-nen)>60) n++;
+      if(n>1 && dau<0) dau=y;
+      if(n<=1 && dau>=0){ if(y-dau>=6) dong.push([dau,y]); dau=-1; }
+    }
+    let kq='';
+    for(const [a,b] of dong.slice(0,6)){
+      const o=document.createElement('canvas'), h=b-a+4; o.width=sw; o.height=h;
+      o.getContext('2d').drawImage(c,l,a-2,sw,h,0,0,sw,h);
+      kq+=(await vjChay(bo,o,null))[0];
+    }
+    return kq.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
+  }
+  // trả về null nếu ảnh không phải bảng Vietjet
+  async function vjDocAnh(img, bao){
+    const bo=await napDocAnh();
+    bao('Đang dựng lưới bảng...');
+    const w=2600, h=Math.round(img.naturalHeight*w/img.naturalWidth);
+    let c=veXam(img,w,h,0), anh=vjMatNa(c);
+    const goc=vjGoc(anh);
+    if(goc){ c=veXam(img,w,h,goc); anh=vjMatNa(c); }
+    const {hang,cot}=vjLuoi(anh);
+    if(hang.length<2 || cot.length<8) return null;
+    // cột số hiệu: thử vài dòng ở nửa dưới bảng, cột nào ra chữ VJ là nó
+    const thu=[.5,.65,.8,.95].map(t=>Math.min(hang.length-1, Math.floor(hang.length*t)));
+    let cFlt=-1, tot=0;
+    for(let j=0;j<Math.min(12,cot.length);j++){
+      let n=0;
+      for(const i of thu){ const o=vjCatO(anh,c,cot[j][0],hang[i][0],cot[j][1],hang[i][1],1); if(o.length && /^VJ\d{3,4}$/.test((await vjChay(bo,o[0],null))[0].replace(/\s/g,''))) n++; }
+      if(n>tot){ tot=n; cFlt=j; }
+    }
+    if(tot<(hang.length<5?1:2) || cFlt<3) return null;
+    const dong=[];
+    let dau=-1;
+    for(let i=0;i<hang.length;i++){
+      bao('Đang tìm các dòng chuyến: '+(i+1)+'/'+hang.length);
+      const d=await vjDocO(bo,anh,c,cot[cFlt][0],hang[i][0],cot[cFlt][1],hang[i][1],'flt');
+      if(/^VJ\d{2,4}$/.test(d.v)){ if(dau<0) dau=i; dong.push({i, flt:d.v, nghi:new Set(d.nghi?['flt']:[])}); }
+    }
+    if(dau<1) throw new Error('Ảnh thiếu dòng tiêu đề của bảng: chụp lại cho đủ từ dòng tiêu đề xuống');
+    bao('Đang đọc dòng tiêu đề...');
+    let td=dau-1; for(let i=dau-1;i>=0;i--) if(hang[i][1]-hang[i][0] > hang[td][1]-hang[td][0]) td=i;
+    const chu=[];
+    for(let j=0;j<cot.length;j++) chu.push(j>cFlt+3 ? await vjTieuDe(bo,anh,c,cot[j][0],hang[td][0],cot[j][1],hang[td][1]) : '');
+    let s=-1, khop=0;
+    for(let j=cFlt+8;j+8<cot.length;j++){ const n=VJ_DAY.filter(([,d,re])=>re.test(chu[j+d]||'')).length; if(n>khop){ khop=n; s=j; } }
+    if(khop<6) throw new Error('Không nhận ra các cột Suối, Chăn, Thùng xốp trên dòng tiêu đề (khớp '+khop+'/13): chụp lại ảnh to và rõ hơn');
+    const ten={ngay:cFlt-3, amenity:cFlt-2, type:cFlt-1, dep:cFlt+1, arr:cFlt+2, std:cFlt+3};
+    for(const [n,d] of VJ_DAY) ten[n]=s+d;
+    const cuoiDong=dong[dong.length-1].i;
+    if(cuoiDong-dau+1 !== dong.length) dong.thieuDong = cuoiDong-dau+1-dong.length;
+    const theoHang=new Map(dong.map(d=>[d.i,d]));
+    let xong=0;
+    for(const [n,j] of Object.entries(ten)){
+      bao('Đang đọc cột '+VJ_TEN[n]+' ('+(++xong)+'/'+Object.keys(ten).length+')...');
+      const [x0,x1]=cot[j], nhom=[[dau]];
+      for(let r=dau+1;r<=cuoiDong;r++){
+        let vach=false;
+        if(hang[r][2]){ // dòng vừa chia: chỉ coi là ô gộp khi chữ vắt qua chỗ chia
+          let n2=0; for(let y=hang[r][0]-1;y<=hang[r][0];y++) for(let x=x0+3;x<x1-2;x++) n2+=anh.m[y*w+x];
+          vach=n2===0;
+        } else for(let y=hang[r-1][1]-1;y<hang[r][0]+2 && !vach;y++){ let n2=0; for(let x=x0+3;x<x1-2;x++) n2+=anh.m[y*w+x]; if(n2>(x1-x0-5)*.8) vach=true; }
+        for(let y=hang[r][0]-4;y<=hang[r][0]+3 && !vach;y++){ let n3=0; for(let x=x0+3;x<x1-2;x++){ const q=y*w+x; if(anh.g[q]<anh.g[q-4*w]-12 && anh.g[q]<anh.g[q+4*w]-12) n3++; } if(n3>(x1-x0-5)*.85) vach=true; }
+        if(vach) nhom.push([r]); else nhom[nhom.length-1].push(r);
+      }
+      for(const nh of nhom){
+        const y0=hang[nh[0]][0], y1=hang[nh[nh.length-1]][1];
+        const d=await vjDocO(bo,anh,c,x0,y0,x1,y1,n);
+        for(const r of nh){ const o=theoHang.get(r); if(!o) continue; o[n]=d.v; if(d.nghi) o.nghi.add(n); (o.o||(o.o={}))[n]=[x0,y0,x1-x0+1,y1-y0+1]; }
+      }
+      await new Promise(x=>setTimeout(x,0));
+    }
+    // chuyến về (ô amenity gộp, type trống): chặng là chặng đi đảo lại
+    for(let i=1;i<dong.length;i++){ const a=dong[i-1], b=dong[i];
+      if(!b.type && a.type && a.amenity===b.amenity && (a.arr===b.dep || a.dep===b.arr)){ b.dep=a.arr; b.arr=a.dep; } }
+    // dòng bị gạch đỏ trên ô số hiệu là chuyến hủy
+    for(const d of dong){
+      const [y0,y1]=hang[d.i], [x0,x1]=cot[cFlt], coDo=(x,y)=>{ const q=4*(y*w+x); return anh.p[q]-anh.p[q+1]>40 && anh.p[q]-anh.p[q+2]>40; };
+      let a=-1,b=-1;
+      for(let x=x0+2;x<x1-1;x++) for(let y=y0+2;y<y1-1;y++) if(coDo(x,y)){ if(a<0) a=x; b=x; break; }
+      if(a>=0 && b-a>20) for(let y=y0+2;y<y1-1;y++){ let n2=0; for(let x=a;x<=b;x++) if(coDo(x,y)) n2++; if(n2>(b-a+1)*.75){ d.huy=true; break; } }
+    }
+    return {dong, c, thieuDong:dong.thieuDong||0, hepAnh:img.naturalWidth<1900};
+  }
+  function vjChuyen(d){
+    const so=n=>laySo(d[n]||'');
+    const m=/^(\d\d)\/(\d\d)$/.exec(d.ngay||'');
+    let ngay='';
+    if(m){ const nay=homNay(), thang=+m[2]-+nay.slice(5,7); ngay=(+nay.slice(0,4)+(thang>6?-1:thang<-6?1:0))+'-'+m[2]+'-'+m[1]; }
+    return {id:'vj#'+d.i, ngay, flt:d.flt, ac:'', amenity:d.amenity||'', type:d.type||'', dep:d.dep||'', arr:d.arr||'',
+      gio:/^\d{1,2}:\d\d$/.test(d.std||'') ? d.std.padStart(5,'0') : '', suoi:so('suoi'), xop:so('xop1')+so('xop2'), chanOrder:so('chan1')+so('chan2'),
+      coKhac:['maccanho','ruou','hatdieu','pocky','macca','khoai','xoai','suoitv'].some(n=>so(n)>0)};
+  }
+  function vjVao(kq){
+    const con=kq.dong.filter(d=>!d.huy);
+    // ô ngày đọc hỏng thì lấy ngày của đa số dòng
+    const dem={}; for(const d of con){ const v=vjChuyen(d).ngay; if(v) dem[v]=(dem[v]||0)+1; }
+    const chinh=(Object.entries(dem).sort((a,b)=>b[1]-a[1])[0]||[$('ngay').value||homNay()])[0];
+    tatCa=con.map((d,i)=>{ const f=vjChuyen(d); f.thuTu=i; if(!f.ngay){ f.ngay=chinh; d.nghi.add('ngay'); } d.f=f; return f; });
+    thieu=[];
+    for(const t of them) if(t.nguon==='su' && tatCa.some(x=>x.ngay===t.ngay)) layGio(t);
+    luuThem();
+    $('tem').value=''; $('sieu').value=''; $('ngay').innerHTML='';
+    veNgay(tatCa.some(f=>f.ngay===homNay()) ? homNay() : chinh);
+    ve();
+    vjSoat(kq);
+  }
+  // bảng soát: chỉ liệt kê ô máy đọc chưa chắc, kèm đúng mảnh ảnh của ô đó để sửa
+  function vjSoat(kq){
+    const khung=$('soatVJ'); khung.replaceChildren();
+    const them2=(tag,chu,cha=khung)=>{ const e=document.createElement(tag); if(chu) e.textContent=chu; cha.appendChild(e); return e; };
+    const huy=kq.dong.filter(d=>d.huy).map(d=>d.flt);
+    them2('p','Ảnh Vietjet: '+tatCa.length+' chuyến'+(huy.length?', bỏ '+huy.length+' chuyến gạch đỏ ('+huy.join(', ')+')':'')+'. Đếm lại với cột STT trên ảnh.');
+    if(kq.hepAnh) them2('p','ẢNH NHỎ, DỄ ĐỌC SAI: lấy ảnh chụp màn hình gốc (không qua tin nhắn nén) rồi đọc lại.').className='vjloi';
+    if(kq.thieuDong) them2('p','Có '+kq.thieuDong+' dòng giữa bảng không đọc được số hiệu: dò lại.').className='vjloi';
+    const nghi=kq.dong.filter(d=>!d.huy).flatMap(d=>[...d.nghi].map(n=>[d,n]));
+    if(!nghi.length) return;
+    them2('p','CẦN XEM '+nghi.length+' ô máy đọc chưa chắc (so với ảnh, sai thì gõ lại):').className='vjloi';
+    const luoi=them2('div'); luoi.className='vjluoi';
+    for(const [d,n] of nghi){
+      const o=them2('label','',luoi);
+      them2('span',d.flt+' · '+VJ_TEN[n],o);
+      const r=d.o&&d.o[n];
+      if(r){ const a=document.createElement('canvas'); a.width=r[2]; a.height=r[3]; a.getContext('2d').drawImage(kq.c,r[0],r[1],r[2],r[3],0,0,r[2],r[3]); o.appendChild(a); }
+      const i=them2('input','',o); i.value=d[n]||'';
+      i.onchange=()=>{ d[n]=i.value.trim().toUpperCase(); if(n==='type' && d[n]) d[n]=vjChuan(n,d[n]);
+        const f=vjChuyen(d); if(!f.ngay) f.ngay=d.f.ngay; f.thuTu=d.f.thuTu; Object.assign(d.f,f); o.className='daxem';
+        if(n==='ngay'){ $('ngay').innerHTML=''; veNgay(f.ngay); }
+        ve(); };
+    }
+  }
+
   $('themtay').onclick = ()=>{
     const flt = $('tayFlt').value.trim().toUpperCase(), chang = $('tayChang').value.trim().toUpperCase().split(/[^A-Z]+/).filter(Boolean);
     if(!flt){ $('baothem').textContent = 'Gõ số hiệu chuyến trước.'; return; }
