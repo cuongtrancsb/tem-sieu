@@ -792,11 +792,12 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
   let dangNhan = false;
   document.addEventListener('pointerdown', ()=>dangNhan = true, true);
   for(const su of ['pointerup','pointercancel']) document.addEventListener(su, ()=>dangNhan = false, true);
-  const veGiuCho = ()=>setTimeout(()=>{
-    if(dangNhan) return veGiuCho();   // đợi nhả chuột để cú bấm không mất
+  const veGiuCho = baoLoi=>setTimeout(()=>{
+    if(dangNhan) return veGiuCho(baoLoi);   // đợi nhả chuột để cú bấm không mất
     const {id,f} = document.activeElement?.dataset || {};
     ve();
     if(id && f){ const o = document.querySelector(`input[data-id="${CSS.escape(id)}"][data-f="${f}"]`); o?.focus(); o?.select(); }
+    if(baoLoi) $('loi').textContent = baoLoi;   // ghi sau khi vẽ lại, kẻo bị đè
   }, 60);
   $('suatay').onchange = ve;
   $('bang').onclick = e=>{
@@ -1276,7 +1277,7 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
       // ô "từ - đến": lấy số đầu tiên gõ vào; ô số lượng: tối đa 4 chữ số
       const laTu = /Tu$/.test(ten);
       const doc = v.match(laTu ? /^(\d{1,9})(?:\s*-\s*\d{1,9}(?:\s*,\s*\d{1,9}(?:\s*-\s*\d{1,9})?)*)?$/ : /^(\d{1,4})$/);
-      if(v!=='' && !doc){ veGiuCho(); if(laTu) $('loi').textContent = 'Không nhận "'+v+'": ô "từ - đến" chỉ gõ số đầu, viết liền, không dấu chấm, phẩy, cách.'; return; }
+      if(v!=='' && !doc)return veGiuCho(laTu ? 'Không nhận "'+v+'": ô "từ - đến" chỉ gõ số đầu, viết liền, không dấu chấm, phẩy, cách.' : '');
       if(laTu && doc && +doc[1]===parseInt(e.target.defaultValue,10)) return veGiuCho();
       const cu = s[ten];
       if(v==='') delete s[ten]; else s[ten] = +doc[1];
