@@ -987,9 +987,11 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
   const VJ_SO = '0123456789';
   const VJ_CHO = {ngay:VJ_SO+'/', amenity:VJ_SO+'+', type:null, flt:'VJ'+VJ_SO, dep:'ABCDEFGHIJKLMNOPQRSTUVWXYZ', arr:'ABCDEFGHIJKLMNOPQRSTUVWXYZ', std:VJ_SO+':'};
   const VJ_MAU = {ngay:/^\d\d\/\d\d$/, amenity:/^\d{1,2}(\+\d)?$/, flt:/^VJ\d{3,4}$/, dep:/^[A-Z]{3}$/, arr:/^[A-Z]{3}$/, std:/^\d{1,2}:\d\d$/};
-  const VJ_TEN = {ngay:'Ngày', amenity:'Amenity', type:'Type', flt:'Số hiệu', dep:'Đi', arr:'Đến', std:'Giờ', suoi:'Suối 350', xop1:'Thùng xốp nhỏ', xop2:'Thùng xốp lớn', chan1:'Chăn 3 in 1', chan2:'Chăn + gối', maccanho:'Macca nho khô', ruou:'Rượu vang', hatdieu:'Hạt điều', pocky:'Pocky', macca:'Macca muối', khoai:'Khoai tây', xoai:'Xoài', suoitv:'Suối TV'};
+  const VJ_TEN = {ngay:'Ngày', amenity:'Amenity', type:'Type', flt:'Số hiệu', dep:'Đi', arr:'Đến', std:'Giờ', suoi:'Suối 350', xop1:'Thùng xốp nhỏ', xop2:'Thùng xốp lớn', chan1:'Chăn 3 in 1', chan2:'Chăn + gối', maccanho:'Macca nho khô', ruou:'Rượu vang', hatdieu:'Hạt điều', pocky:'Pocky', macca:'Macca muối', maccathuong:'Macca thường', khoai:'Khoai tây', xoai:'Xoài', suoitv:'Suối TV'};
   // thứ tự cột tính từ cột Suối 350ml, kèm chữ để nhận ra trên dòng tiêu đề
-  const VJ_DAY = [['maccanho',-4,/macc|nhokh/],['ruou',-3,/ruou|vang/],['chan1',-2,/chan|tien/],['chan2',-1,/chan|goi/],['suoi',0,/suoi|350/],['hatdieu',1,/hat|dieu|preb/],['pocky',2,/pock|ocky/],['macca',3,/macc|muoi/],['khoai',4,/khoa|lay/],['xoai',5,/xoai|gds|delu/],['suoitv',6,/tv|15l/],['xop1',7,/xop|thun|hung/],['xop2',8,/xop|thun|lon/]];
+  const VJ_DAY = [['maccanho',-4,/macc|nhokh/],['ruou',-3,/ruou|vang/],['chan1',-2,/chan|tien/],['chan2',-1,/chan|goi/],['suoi',0,/suoi|350/],['hatdieu',1,/hat|dieu|preb/],['pocky',2,/pock|ocky/],['macca',3,/macc|muoi/],['khoai',4,/khoa|lay/],['xoai',5,/xoai|gds|delu/],['suoitv',6,/tv|15l/],['xop1',7,/xop|thun|hung/],['xop2',8,/xop|thun|lon|cop|thn/]];
+  // order mới (27/12) chèn cột Macca thường sau Hạt điều: các cột từ Pocky trở đi lùi một ô
+  const VJ_DAY_MOI = [...VJ_DAY.map(([n,d,re])=>[n,d>1?d+1:d,re]), ['maccathuong',2,/thur?ong/]];
 
   function vjMatNa(c){
     const w=c.width, h=c.height, p=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
@@ -1164,11 +1166,18 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
     let td=dau-1; for(let i=dau-1;i>=0;i--) if(hang[i][1]-hang[i][0] > hang[td][1]-hang[td][0]) td=i;
     const chu=[];
     for(let j=0;j<cot.length;j++) chu.push(j>cFlt+3 ? await vjTieuDe(bo,anh,c,cot[j][0],hang[td][0],cot[j][1],hang[td][1]) : '');
-    let s=-1, khop=0;
-    for(let j=cFlt+8;j+8<cot.length;j++){ const n=VJ_DAY.filter(([,d,re])=>re.test(chu[j+d]||'')).length; if(n>khop){ khop=n; s=j; } }
-    if(khop<6) throw new Error('Không nhận ra các cột Suối, Chăn, Thùng xốp trên dòng tiêu đề (khớp '+khop+'/13): chụp lại ảnh to và rõ hơn');
+    // thử cả hai kiểu bảng, kiểu nào khớp nhiều tiêu đề hơn thì lấy
+    let s=-1, khop=0, day=VJ_DAY;
+    // đã thấy tiêu đề Macca thường thì chỉ đọc theo kiểu mới: thiếu cột thì báo lỗi, không lùi về kiểu cũ
+    const coThuong=chu.some(t=>/maccathur?ong/.test(t));
+    for(const kieu of coThuong ? [VJ_DAY_MOI] : [VJ_DAY, VJ_DAY_MOI]){
+      const xa=Math.max(...kieu.map(k=>k[1]));
+      for(let j=cFlt+8;j+xa<cot.length;j++){ const n=kieu.filter(([,d,re])=>re.test(chu[j+d]||'')).length; if(n>khop){ khop=n; s=j; day=kieu; } }
+    }
+    const coXop=s>=0 && day.some(([n,d,re])=>n.startsWith('xop') && re.test(chu[s+d]||''));
+    if(khop<6 || !coXop) throw new Error('Không nhận ra các cột Suối, Chăn, Thùng xốp trên dòng tiêu đề (khớp '+khop+'/'+day.length+'): chụp lại ảnh to và rõ hơn');
     const ten={ngay:cFlt-3, amenity:cFlt-2, type:cFlt-1, dep:cFlt+1, arr:cFlt+2, std:cFlt+3};
-    for(const [n,d] of VJ_DAY) ten[n]=s+d;
+    for(const [n,d] of day) ten[n]=s+d;
     const cuoiDong=dong[dong.length-1].i;
     if(cuoiDong-dau+1 !== dong.length) dong.thieuDong = cuoiDong-dau+1-dong.length;
     const theoHang=new Map(dong.map(d=>[d.i,d]));
@@ -1211,7 +1220,7 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
     if(m){ const nay=homNay(), thang=+m[2]-+nay.slice(5,7); ngay=(+nay.slice(0,4)+(thang>6?-1:thang<-6?1:0))+'-'+m[2]+'-'+m[1]; }
     return {id:'vj#'+d.i, ngay, flt:d.flt, ac:'', amenity:d.amenity||'', type:d.type||'', dep:d.dep||'', arr:d.arr||'',
       gio:/^\d{1,2}:\d\d$/.test(d.std||'') ? d.std.padStart(5,'0') : '', suoi:so('suoi'), xop:so('xop1')+so('xop2'), chanOrder:so('chan1')+so('chan2'),
-      coKhac:['maccanho','ruou','hatdieu','pocky','macca','khoai','xoai','suoitv'].some(n=>so(n)>0)};
+      coKhac:['maccanho','ruou','hatdieu','maccathuong','pocky','macca','khoai','xoai','suoitv'].some(n=>so(n)>0)};
   }
   function vjVao(kq){
     const con=kq.dong.filter(d=>!d.huy);
@@ -1338,7 +1347,7 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
 </script>
 <div id="xoay">Xoay ngang điện thoại để xem bảng.<br>Không xoay được thì tắt khóa xoay màn hình.</div>
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('cai');</script>
-<div class="khongin" style="font-size:12px;color:#666;margin:8px 0">Bản 27/12 15:55 <button id="capnhat" hidden onclick="location.reload()">Có bản mới, bấm để cập nhật</button></div>
+<div class="khongin" style="font-size:12px;color:#666;margin:8px 0">Bản 27/12 16:45 <button id="capnhat" hidden onclick="location.reload()">Có bản mới, bấm để cập nhật</button></div>
 <script>if('serviceWorker' in navigator){
 const coCu = !!navigator.serviceWorker.controller;
 navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(coCu) document.getElementById('capnhat').hidden = false; });
