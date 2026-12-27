@@ -140,7 +140,7 @@ textarea{width:100%;box-sizing:border-box}
   <p>Thứ Năm (theo ngày bay): mỗi chuyến VJ đầu ngày thêm 1 tem 1 siêu, nằm ở dụng cụ / thiết bị khác.</p>
   <p>Order là các cột màu trong file (macca, rượu vang, chăn, suối 350ml, hạt điều, Pocky, khoai tây, xoài, suối TV 1,5 lít). Máy đang tính: QN lớn, QN nhỏ, Hàn có món order (trừ chăn) thì thêm 1 bị order và tính suối theo lốc; chăn order chỉ tính cho Hàn; Nga nhỏ mới tính suối (trên mốc thì thêm 1 tem), chưa có bị order; Nga lớn, NQZ, Trung Quốc không tính order.</p>
   <p>SU: gõ số chuyến trong ngày, bấm Áp dụng, rồi chọn tên chuyến ở từng dòng. Mỗi chuyến SU luôn cộng thêm 3 xe 1/1 (6 tem, 6 siêu) ở cột 1/1 đồ uống, ngoài số trong bảng định mức. Thứ tự cấp số: Vietjet, rồi SU, rồi Sun. Chọn "Theo loại chuyến" thì trong mỗi hãng các chuyến cùng loại đứng liền nhau.</p>
-  <p>Sun: Config có J8 lấy cột Có C, không có J8 lấy cột Không C. Chuyến 2953, 2957 config Y236 thêm 4 thiết bị khác ở đồ uống = 8 tem, không siêu; chuyến 11xx không có thiết bị khác. Quy đổi: xe 1/1 = 2 tem 2 siêu; xe 1/2, cont, rổ = 1 tem 1 siêu.</p>
+  <p>Sun: Config có J8 lấy cột Có C, không có J8 lấy cột Không C. Chuyến 2953, 2957, 2204 config Y236 thêm 4 thiết bị khác ở đồ uống = 8 tem, không siêu; chuyến 11xx không tính thêm theo Y236. Quy đổi: xe 1/1 = 2 tem 2 siêu; xe 1/2, cont, rổ = 1 tem 1 siêu.</p>
   <p>Night stop (chuyến về ghi NIGHTSTOP): mỗi chuyến 1 tem 1 siêu, nằm ở dụng cụ / thiết bị khác, cấp số sau các chuyến đi của Vietjet, trước SU.</p>
   <p>Loại chuyến đã chọn tay được nhớ lại lần sau; đổi loại thì số sửa tay của chuyến đó bị bỏ.</p>
   <p>Sửa số: bấm thẳng vào ô số trên bảng rồi gõ, tem và siêu tự đổi theo. Xe 1/1 = 2 tem 2 siêu; xe 1/2, CONT, thiết bị khác của dụng cụ = 1 tem 1 siêu; thiết bị khác của đồ uống = 1 tem không siêu (Sun, Nga lớn, NQZ: 2 tem); chăn = 1 tem. Gõ 0 là bỏ; xóa trắng ô vừa sửa là trả về số máy tính. Muốn gõ thẳng số tem, siêu thì tích ô "Gõ đè số tem, siêu": các ô "từ - đến" và "Số tem, Số siêu" hiện khung, gõ số đầu mới vào ô "từ - đến" thì dòng đó và các dòng sau chạy tiếp từ số đó; xóa trắng là trả về. Hết lô giữa chừng thì dùng dòng "Đổi lô": gõ số cuối của lô cũ và số đầu của lô mới. Muốn bỏ chuyến thì tích ô đầu dòng rồi bấm "Xóa chuyến đã chọn". Chuyến tự nhập và số sửa tay được máy nhớ.</p>
@@ -164,8 +164,8 @@ const MAC_DINH = {
   SUN_29_C:   {ten:'Sun 2953/2957 có C',    x11:2, x12:2, d11:2, d12:2, dcC11:2, dcC12:0, dcCont:0, dcKhac:0, chan:0},
   SUN_22_K:   {ten:'Sun 2204 không C',      x11:2, x12:1, d11:2, d12:1, dcC11:0, dcC12:0, dcCont:2, dcKhac:0, chan:0},
   SUN_22_C:   {ten:'Sun 2204 có C',         x11:2, x12:2, d11:2, d12:2, dcC11:2, dcC12:0, dcCont:0, dcKhac:0, chan:0},
-  SUN_11_K:   {ten:'Sun 11xx không C',      x11:0, x12:1, d11:0, d12:1, dcC11:1, dcC12:1, dcCont:0, dcKhac:1, chan:0},
-  SUN_11_C:   {ten:'Sun 11xx có C',         x11:1, x12:1, d11:1, d12:1, dcC11:2, dcC12:0, dcCont:0, dcKhac:1, chan:0},
+  SUN_11_K:   {ten:'Sun 11xx không C',      x11:0, x12:1, d11:0, d12:1, dcC11:1, dcC12:1, dcCont:0, duKhac:1, dcKhac:1, chan:0},
+  SUN_11_C:   {ten:'Sun 11xx có C',         x11:1, x12:1, d11:1, d12:1, dcC11:2, dcC12:0, dcCont:0, duKhac:1, dcKhac:1, chan:0},
   // SU: không có file order. H = xe 1/2. Số ở đây là theo bảng, chưa gồm 3 xe 1/1 cộng thêm
   SU_831:     {ten:'SU 831/837',  x11:0,  x12:2,  d11:0,  d12:2,  dcC11:0, dcC12:5, dcCont:0, dcKhac:0, chan:0},
   SU_295:     {ten:'SU 295/299',  x11:0,  x12:2,  d11:0,  d12:2,  dcC11:0, dcC12:4, dcCont:0, dcKhac:0, chan:0},
@@ -284,7 +284,7 @@ function mucCuaChuyen(f, loai, doiTo, dm, nguong){
   const them = (ten,tem,sieu)=>{ if(tem>0 || sieu>0) muc.push({ten,tem,sieu}); };
   const duCont = r.duCont||0;
   them('Đồ uống', 2*x11+x12+duCont, 2*x11+x12+duCont);
-  const khac = (/^SUN_29/.test(loai) ? f.tbk||0 : 0) + (r.duKhac||0);   // Y236 chỉ tính cho 9G 2953/2957
+  const khac = (/^SUN_(29|22)/.test(loai) ? f.tbk||0 : 0) + (r.duKhac||0);   // Y236 chỉ tính cho 9G 2953/2957/2204
   them('Thiết bị khác', 2*khac, 0);   // Sun Y236, Nga lớn, NQZ: mỗi thiết bị 2 tem
   if(loai==='NGA_NHO' && f.suoi > nguong) them('Suối', 1, 0);
   if(SUOI_THEO_LOC.includes(loai)) them('Suối lốc', Math.floor(f.suoi/LOC_SUOI), 0);
