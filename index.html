@@ -52,7 +52,9 @@ th.nhom{background:#dde6f3}
 }
 tr.sua td{background:#e8f1ff}
 td input{width:2.6em;font:inherit;text-align:center;border:1px solid transparent;background:transparent;padding:1px 0}
-td input:hover,td input:focus{border-color:#4a7bd0;background:#fff}
+td input:hover,td input:focus,#bang.tay td input{border-color:#4a7bd0;background:#fff}
+#bang td input[type=checkbox]{width:18px;height:18px}
+#dslo{margin:0}
 textarea{width:100%;box-sizing:border-box}
 @media print{
   @page{size:A4 landscape;margin:8mm}
@@ -63,7 +65,7 @@ textarea{width:100%;box-sizing:border-box}
   td{white-space:nowrap}
   select{border:0;appearance:none;padding:0}
   tr.canh td,tr.sua td,#bang td.tem,#bang td.sieu,#bang th.tem,#bang th.sieu{background:none}
-  td input{border:0;padding:0}
+  td input,#bang.tay td input{border:0;padding:0;background:transparent}
 }
   #soatVJ p{margin:6px 0}
   #soatVJ .vjloi{background:#fff3c4;padding:4px 8px;font-weight:bold}
@@ -97,6 +99,14 @@ textarea{width:100%;box-sizing:border-box}
   <button id="in">In</button>
   <button id="csv">Tải bảng (.csv)</button>
 </div>
+<div class="bar khongin">
+  <label>Đổi lô<select id="loLoai"><option value="tem">Tem</option><option value="sieu">Siêu</option></select></label>
+  <label>Lô cũ hết ở số<input id="loHet" inputmode="numeric" size="9"></label>
+  <label>Lô mới bắt đầu<input id="loMoi" inputmode="numeric" size="9"></label>
+  <button id="themlo">Thêm đổi lô</button>
+  <span id="baolo"></span>
+  <span id="dslo" class="bar"></span>
+</div>
 <div class="bar khongin" id="nhomloai" hidden></div>
 <div class="bar khongin">
   <label>SU: số chuyến<input id="soSu" inputmode="numeric" size="3"></label>
@@ -115,6 +125,8 @@ textarea{width:100%;box-sizing:border-box}
 </details>
 <div id="loi"></div>
 <div id="tong"></div>
+<div id="trung" style="color:#b00020;font-weight:700"></div>
+<div class="bar khongin" id="thanhxoa" hidden><button id="xoachon" disabled>Xóa chuyến đã chọn</button><button id="laylai" hidden></button><span id="daxoa"></span></div>
 <table id="bang"></table>
 <details class="khongin">
   <summary>Bảng định mức (sửa được, máy tự nhớ)</summary>
@@ -128,10 +140,10 @@ textarea{width:100%;box-sizing:border-box}
   <p>Thứ Năm (theo ngày bay): mỗi chuyến VJ đầu ngày thêm 1 tem 1 siêu, nằm ở dụng cụ / thiết bị khác.</p>
   <p>Order là các cột màu trong file (macca, rượu vang, chăn, suối 350ml, hạt điều, Pocky, khoai tây, xoài, suối TV 1,5 lít). Máy đang tính: QN lớn, QN nhỏ, Hàn có món order (trừ chăn) thì thêm 1 bị order và tính suối theo lốc; chăn order chỉ tính cho Hàn; Nga nhỏ mới tính suối (trên mốc thì thêm 1 tem), chưa có bị order; Nga lớn, NQZ, Trung Quốc không tính order.</p>
   <p>SU: gõ số chuyến trong ngày, bấm Áp dụng, rồi chọn tên chuyến ở từng dòng. Mỗi chuyến SU luôn cộng thêm 3 xe 1/1 (6 tem, 6 siêu) ở cột 1/1 đồ uống, ngoài số trong bảng định mức. Thứ tự cấp số: Vietjet, rồi SU, rồi Sun. Chọn "Theo loại chuyến" thì trong mỗi hãng các chuyến cùng loại đứng liền nhau.</p>
-  <p>Sun: Config có J8 lấy cột Có C, không có J8 lấy cột Không C. Config Y236 thêm 4 thiết bị khác ở đồ uống = 8 tem, không siêu. Quy đổi: xe 1/1 = 2 tem 2 siêu; xe 1/2, cont, rổ = 1 tem 1 siêu.</p>
+  <p>Sun: Config có J8 lấy cột Có C, không có J8 lấy cột Không C. Chuyến 2953, 2957 config Y236 thêm 4 thiết bị khác ở đồ uống = 8 tem, không siêu; chuyến 11xx không có thiết bị khác. Quy đổi: xe 1/1 = 2 tem 2 siêu; xe 1/2, cont, rổ = 1 tem 1 siêu.</p>
   <p>Night stop (chuyến về ghi NIGHTSTOP): mỗi chuyến 1 tem 1 siêu, nằm ở dụng cụ / thiết bị khác, cấp số sau các chuyến đi của Vietjet, trước SU.</p>
   <p>Loại chuyến đã chọn tay được nhớ lại lần sau; đổi loại thì số sửa tay của chuyến đó bị bỏ.</p>
-  <p>Sửa số: bấm thẳng vào ô số trên bảng rồi gõ, tem và siêu tự đổi theo. Xe 1/1 = 2 tem 2 siêu; xe 1/2, CONT, thiết bị khác của dụng cụ = 1 tem 1 siêu; thiết bị khác của đồ uống = 1 tem không siêu (Sun, Nga lớn, NQZ: 2 tem); chăn = 1 tem. Gõ 0 là bỏ; xóa trắng ô vừa sửa là trả về số máy tính. Muốn gõ thẳng số tem, siêu thì tích ô "Gõ đè số tem, siêu". Chuyến tự nhập và số sửa tay được máy nhớ.</p>
+  <p>Sửa số: bấm thẳng vào ô số trên bảng rồi gõ, tem và siêu tự đổi theo. Xe 1/1 = 2 tem 2 siêu; xe 1/2, CONT, thiết bị khác của dụng cụ = 1 tem 1 siêu; thiết bị khác của đồ uống = 1 tem không siêu (Sun, Nga lớn, NQZ: 2 tem); chăn = 1 tem. Gõ 0 là bỏ; xóa trắng ô vừa sửa là trả về số máy tính. Muốn gõ thẳng số tem, siêu thì tích ô "Gõ đè số tem, siêu": các ô "từ - đến" và "Số tem, Số siêu" hiện khung, gõ số đầu mới vào ô "từ - đến" thì dòng đó và các dòng sau chạy tiếp từ số đó; xóa trắng là trả về. Hết lô giữa chừng thì dùng dòng "Đổi lô": gõ số cuối của lô cũ và số đầu của lô mới. Muốn bỏ chuyến thì tích ô đầu dòng rồi bấm "Xóa chuyến đã chọn". Chuyến tự nhập và số sửa tay được máy nhớ.</p>
   <button id="macdinh">Trả về định mức gốc</button>
 </details>
 
@@ -272,7 +284,7 @@ function mucCuaChuyen(f, loai, doiTo, dm, nguong){
   const them = (ten,tem,sieu)=>{ if(tem>0 || sieu>0) muc.push({ten,tem,sieu}); };
   const duCont = r.duCont||0;
   them('Đồ uống', 2*x11+x12+duCont, 2*x11+x12+duCont);
-  const khac = (f.tbk||0) + (r.duKhac||0);
+  const khac = (/^SUN_29/.test(loai) ? f.tbk||0 : 0) + (r.duKhac||0);   // Y236 chỉ tính cho 9G 2953/2957
   them('Thiết bị khác', 2*khac, 0);   // Sun Y236, Nga lớn, NQZ: mỗi thiết bị 2 tem
   if(loai==='NGA_NHO' && f.suoi > nguong) them('Suối', 1, 0);
   if(SUOI_THEO_LOC.includes(loai)) them('Suối lốc', Math.floor(f.suoi/LOC_SUOI), 0);
@@ -296,30 +308,59 @@ function mucCuaChuyen(f, loai, doiTo, dm, nguong){
   return {x11, x12, muc, tb};
 }
 
-// Nối số liên tục qua các chuyến; chuyến không có loại thì không ăn số
-function capSo(ds, temDau, sieuDau, dm, nguong){
-  let tem = temDau, sieu = sieuDau;
+// Bộ đếm số tem hoặc siêu. lo = [{het, moi}]: cấp tới số "het" thì lô hết, số kế là "moi". Mỗi lần đổi lô chỉ dùng 1 lần.
+function boDem(dau, lo){
+  let so = dau;
+  const dung = new Set();
+  return {
+    lay(n){   // lấy n số, trả về các đoạn liền nhau [[từ, đến], ...]
+      const doan = [];
+      for(let i=0;i<n;i++){
+        const d = doan[doan.length-1];
+        if(d && d[1]===so-1) d[1] = so; else doan.push([so,so]);
+        const j = lo.findIndex((l,k)=>!dung.has(k) && l.het===so);
+        if(j<0) so++; else { dung.add(j); so = lo[j].moi; }
+      }
+      return doan;
+    },
+    nhay(x){ so = x; },
+    get so(){ return so; },
+    dung,
+  };
+}
+const nhomMuc = ten => ten==='Dụng cụ' ? 'dc' : ten==='Chăn'||ten==='Chăn order' ? 'chan' : 'du';
+
+// Nối số qua các chuyến; chuyến không có loại thì không ăn số. Số gõ đè (duTemTu...) đặt lại số đầu của nhóm, các chuyến sau nối theo.
+function capSo(ds, temDau, sieuDau, dm, nguong, lo){
+  const tem = boDem(temDau, lo?.tem||[]), sieu = boDem(sieuDau, lo?.sieu||[]);
   const hang = ds.map(o=>{
     const k = apSua(mucCuaChuyen(o.f, o.loai, o.doiTo, dm, nguong), o.sua, o.f.nguon==='sun' || /^9G/i.test(o.f.flt) || ['NGA_LON','NQZ'].includes(o.loai) || dm[o.loai]?.duKhac ? 2 : 1);
     if(!k) return {...o, k:null};
-    const t0 = tem, s0 = sieu;
+    let nTem = 0, nSieu = 0;
+    const daNhay = new Set();
+    const nhay = (dem,khoa)=>{ if(o.sua?.[khoa]!==undefined && !daNhay.has(khoa)){ daNhay.add(khoa); dem.nhay(o.sua[khoa]); } };
     k.muc.forEach(m=>{
-      m.temTu = tem; m.temDen = tem+m.tem-1; tem += m.tem;
-      if(m.sieu){ m.sieuTu = sieu; m.sieuDen = sieu+m.sieu-1; sieu += m.sieu; }
+      const nh = nhomMuc(m.ten);
+      if(m.tem>0){ nhay(tem, nh+'TemTu'); m.temDoan = tem.lay(m.tem); nTem += m.tem; } else m.temDoan = [];
+      if(m.sieu>0){ nhay(sieu, nh+'SieuTu'); m.sieuDoan = sieu.lay(m.sieu); nSieu += m.sieu; } else m.sieuDoan = [];
     });
-    return {...o, k, temTu:t0, temDen:tem-1, sieuTu:s0, sieuDen:sieu-1, nTem:tem-t0, nSieu:sieu-s0};
+    return {...o, k, nTem, nSieu};
   });
-  return {hang, temSau:tem, sieuSau:sieu};
+  return {hang, temSau:tem.so, sieuSau:sieu.so, loDung:{tem:tem.dung, sieu:sieu.dung}};
+}
+
+// Viết các đoạn số: đoạn liền nhau thì gộp, đứt lô thì cách bằng dấu phẩy
+function vietDoan(doan, w){
+  const g = [];
+  for(const [a,b] of doan){ const d = g[g.length-1]; if(d && d[1]+1===a) d[1] = b; else g.push([a,b]); }
+  const p = x=>String(x).padStart(w,'0');
+  return g.map(([a,b])=>a===b ? p(a) : p(a)+' - '+p(b)).join(', ');
 }
 
 // Ô của 1 chuyến theo cột bảng: đồ uống (4 + tem + siêu), dụng cụ (4 + tem + siêu), chăn (1 + tem)
 function oChuyen(o, wt, ws, coSo){
   if(!o.k) return Array(14).fill('');
-  const dai = (a,b,w)=>a===b ? String(a).padStart(w,'0') : String(a).padStart(w,'0')+' - '+String(b).padStart(w,'0');
-  const khoang = (ten,loai,w)=>{
-    const g = o.k.muc.filter(m=>ten.includes(m.ten) && m[loai]>0);
-    return coSo && g.length ? dai(g[0][loai+'Tu'], g[g.length-1][loai+'Den'], w) : '';
-  };
+  const khoang = (ten,loai,w)=>coSo ? vietDoan(o.k.muc.filter(m=>ten.includes(m.ten)).flatMap(m=>m[loai+'Doan']), w) : '';
   const du = ['Đồ uống','Thiết bị khác','Suối','Suối lốc','Thùng xốp'], dc = ['Dụng cụ'], chan = ['Chăn','Chăn order'];
   const so = v=>v||'';
   return [...o.k.tb.du.map(so), khoang(du,'tem',wt), khoang(du,'sieu',ws),
@@ -473,12 +514,14 @@ if(typeof document!=='undefined'){
   // thứ tự cấp số: Vietjet, SU, Sun, hãng khác
   const hang = f=>f.nguon==='su' || /^SU/i.test(f.flt) ? 1 : f.nguon==='sun' || /^9G/i.test(f.flt) ? 2 : /^VJ/i.test(f.flt) ? 0 : 3;
   const dang = (n,rong)=>String(n).padStart(rong,'0');
-  const dai = (a,b,w)=>b<a ? '' : a===b ? dang(a,w) : dang(a,w)+' - '+dang(b,w);
 
   const nho = kho.doc('temsieu_them') || {};
   let them = Array.isArray(nho.them) ? nho.them : [], sua = nho.sua || {};
   chon = nho.chon || {};
-  const luuThem = ()=>kho.ghi('temsieu_them',{them,sua,chon});
+  let an = nho.an || {};   // chuyến đã xóa khỏi bảng (lấy lại được)
+  const danh = new Set();  // chuyến đang tích chọn
+  const luuThem = ()=>kho.ghi('temsieu_them',{them,sua,chon,an});
+  const lo = {tem:[], sieu:[], ...kho.doc('temsieu_lo')};
   const hieu = f=>String(f.flt).replace(/\s+/g,'').toUpperCase();
   // dòng SU nhận theo id: nhiều dòng có thể chưa chọn hoặc trùng số hiệu
   const khoa = f=>f.nguon==='su' ? f.id : f.ngay+'|'+f.flt+'|'+f.gio;
@@ -494,7 +537,7 @@ if(typeof document!=='undefined'){
     if(cu && moi!==cu){ $('tem').value = ''; $('sieu').value = ''; }
     datSoSu();
   }
-  const dongSu = ngay=>them.filter(t=>t.nguon==='su' && t.ngay===ngay);
+  const dongSu = ngay=>them.filter(t=>t.nguon==='su' && t.ngay===ngay && !an[t.id]);
   const datSoSu = ()=>{ $('soSu').value = dongSu($('ngay').value).length || ''; $('baosu').textContent = ''; };
   // đặt số dòng SU của ngày: thiếu thì thêm dòng trống; thừa thì bỏ dòng trống trước, rồi bỏ từ cuối
   function apSu(){
@@ -521,6 +564,7 @@ if(typeof document!=='undefined'){
     for(const f of ds){
       them = them.filter(t=>!(t.ngay===f.ngay && hieu(t)===hieu(f)));
       const so = Date.now()+Math.floor(Math.random()*1e6);
+      delete an[khoa(f)];
       them.push({...f, id:'them#'+so, thuTu:1e15+them.length});
     }
     luuThem();
@@ -581,7 +625,7 @@ if(typeof document!=='undefined'){
   function ve(){
     const ngay = $('ngay').value;
     const all = gop(), tay = $('suatay').checked;
-    let ds = all.filter(f=>f.ngay===ngay);
+    let ds = all.filter(f=>f.ngay===ngay && !an[khoa(f)]);
     if($('thutu').value!=='file') ds.sort((a,b)=>(a.gio||'99').localeCompare(b.gio||'99') || a.thuTu-b.thuTu);
     const t = $('tem').value.trim(), s = $('sieu').value.trim();
     const coSo = /^\d+$/.test(t) && /^\d+$/.test(s);
@@ -593,13 +637,13 @@ if(typeof document!=='undefined'){
       vao.sort((a,b)=>hang(a.f)-hang(b.f) || bac(a)-bac(b) || (a.f.gio||'99').localeCompare(b.f.gio||'99') || a.f.thuTu-b.f.thuTu);
     }
     veNhom(vao);
-    const kq = capSo(vao, coSo?+t:1, coSo?+s:1, dm, nguong);
+    const kq = capSo(vao, coSo?+t:1, coSo?+s:1, dm, nguong, lo);
     ketQua = {...kq, coSo, wt:t.length, ws:s.length, ngay};
     $('tieude').textContent = ngay ? '— ngày '+viet(ngay) : '';
     $('loi').textContent = thieu.join(' · ') || (all.length && !coSo ? 'Gõ số tem đầu và số siêu đầu (chỉ chữ số) thì bảng mới hiện dãy số.' : '');
     const opt = loai=>'<option value="">Không cấp số</option>'+Object.entries(dm).map(([k,v])=>`<option value="${k}"${k===loai?' selected':''}>${v.ten}</option>`).join('');
     const hai = x=>x.map(t=>'<th>'+t+'</th>').join('');
-    let h = '<thead><tr>'+['Giờ','Chuyến','Chặng','Amenity','Type','Loại chuyến'].map(t=>'<th rowspan="2">'+t+'</th>').join('')+
+    let h = '<thead><tr><th rowspan="2" class="khongin"><input type="checkbox" data-tatca="1" title="Chọn tất cả"></th>'+['Giờ','Chuyến','Chặng','Amenity','Type','Loại chuyến'].map(t=>'<th rowspan="2">'+t+'</th>').join('')+
       '<th rowspan="2" class="khongin">Đồ uống theo</th><th colspan="8" class="nhom">Đồ uống</th><th colspan="8" class="nhom">Dụng cụ</th><th colspan="2" class="nhom">Chăn</th>'+
       '<th rowspan="2" class="ct">Chi tiết</th></tr><tr>'+
       [0,1].map(()=>hai(['1/1','1/2','CONT','Thiết bị khác'])+'<th class="sl tem">Số tem</th><th class="tem">Tem từ - đến</th><th class="sl sieu">Số siêu</th><th class="sieu">Siêu từ - đến</th>').join('')+hai(['Chăn','Tem từ - đến'])+'</tr></thead><tbody>';
@@ -607,7 +651,7 @@ if(typeof document!=='undefined'){
     for(const o of kq.hang){
       const f = o.f, w = canhBao(f,o);
       if(!$('hienve').checked && veVe(f) && !o.loai) continue;
-      const ct = o.k ? o.k.muc.map(m=>`${m.ten}: ${m.tem} tem${coSo?' ['+dai(m.temTu,m.temDen,t.length)+']':''}, ${m.sieu} siêu${coSo&&m.sieu?' ['+dai(m.sieuTu,m.sieuDen,s.length)+']':''}`).join('<br>') : '';
+      const ct = o.k ? o.k.muc.map(m=>`${m.ten}: ${m.tem} tem${coSo&&m.tem?' ['+vietDoan(m.temDoan,t.length)+']':''}, ${m.sieu} siêu${coSo&&m.sieu?' ['+vietDoan(m.sieuDoan,s.length)+']':''}`).join('<br>') : '';
       if(o.k){ n++; if(o.loai==='NIGHT') nNight++; tT+=o.nTem; tS+=o.nSieu; t11+=o.k.x11; t12+=o.k.x12; }
       const daSua = !!(o.k && o.sua);
       const o14 = oChuyen(o,t.length,s.length,coSo);
@@ -619,6 +663,9 @@ if(typeof document!=='undefined'){
          ['dc0',6,o.k.tb.dc[0]],['dc1',7,o.k.tb.dc[1]],['dc2',8,o.k.tb.dc[2]],['dc3',9,o.k.tb.dc[3]],['chan',12,o.k.tb.chan]]
           .forEach(([ten,i,v])=>o14[i] = nhap(ten,v||''));
       }
+      // gõ đè: ô "từ - đến" cho gõ số đầu của nhóm
+      if(o.k && tay) for(const [i,ten] of [[4,'duTemTu'],[5,'duSieuTu'],[10,'dcTemTu'],[11,'dcSieuTu'],[13,'chanTemTu']])
+        if(o14[i]) o14[i] = `<input class="dai" inputmode="numeric" data-id="${thoat(f.id)}" data-f="${ten}" value="${o14[i]}" style="width:${o14[i].length+2}ch">`;
       // ô tem, siêu tách đôi: số lượng | số thứ tự từ - đến
       const TACH = {4:['duTem','tem',false],5:['duSieu','sieu',false],10:['dcTem','tem',true],11:['dcSieu','sieu',true]};
       const oBang = o14.map((v,i)=>{
@@ -635,14 +682,71 @@ if(typeof document!=='undefined'){
       const deDc = ['dc0','dc1','dc2','dc3','dcTem','dcSieu'].some(c=>o.sua?.[c]!==undefined);
       const t5 = o.k && themThu5(f,o.loai,o.doiTo) ? '<div class="khongin">'+(deDc ? 'Thứ Năm: dụng cụ đang sửa tay, kiểm lại +1 tem 1 siêu' : 'Thứ Năm: +1 tem 1 siêu')+'</div>' : '';
       const oLoai = laSu ? (o.loai ? thoat(dm[o.loai].ten)+'<div class="khongin">+'+XE11_SU+' xe 1/1</div>' : '') : `<select data-id="${thoat(f.id)}" data-k="loai">${opt(o.loai)}</select>`;
-      h += `<tr class="${daSua?'sua':w.length?'canh':(o.k?'':'bo')}"><td>${f.gio}</td><td>${oTen}</td><td>${thoat(chang(f))}</td><td>${thoat(f.amenity)}</td><td>${thoat(f.type)}</td>
+      h += `<tr class="${daSua?'sua':w.length?'canh':(o.k?'':'bo')}"><td class="khongin"><input type="checkbox" data-danh="${thoat(f.id)}"${danh.has(f.id)?' checked':''}></td><td>${f.gio}</td><td>${oTen}</td><td>${thoat(chang(f))}</td><td>${thoat(f.amenity)}</td><td>${thoat(f.type)}</td>
 <td>${oLoai}${t5}${w.map(x=>'<div class="khongin">'+x+'</div>').join('')}${nut}</td>
 <td class="khongin"><select data-id="${thoat(f.id)}" data-k="doiTo"><option value="0">Đầu ngày</option><option value="1"${o.doiTo?' selected':''}>Đổi tổ</option></select></td>
 ${oBang}<td class="ct">${ct}</td></tr>`;
     }
     $('bang').innerHTML = all.length ? h+'</tbody>' : '';
+    $('bang').classList.toggle('tay', tay);
+    veThanhXoa(); veLo(coSo, kq.loDung, t.length, s.length);
+    veTrung(coSo ? kq.hang : [], t.length, s.length);
     $('tong').textContent = all.length ? `${n} chuyến cấp số${nNight?' (gồm '+nNight+' night stop)':''} · ${t11} xe 1/1 · ${t12} xe 1/2 · ${tT} tem · ${tS} siêu`+(coSo?` · Số tiếp theo: tem ${dang(kq.temSau,t.length)}, siêu ${dang(kq.sieuSau,s.length)}`:'') : '';
   }
+
+  // hai chỗ trên bảng ăn cùng một số (do gõ đè hoặc đổi lô) thì báo đỏ
+  function veTrung(ds, wt, ws){
+    const bao = [];
+    for(const [loai,ten,w] of [['tem','tem',wt],['sieu','siêu',ws]]){
+      const d = ds.flatMap(o=>o.k ? o.k.muc.flatMap(m=>m[loai+'Doan'].map(x=>[x[0],x[1],o.f.flt||'SU'])) : []).sort((a,b)=>a[0]-b[0]);
+      let truoc = null;
+      for(const x of d){
+        if(truoc && x[0]<=truoc[1]){ bao.push(`TRÙNG SỐ ${ten.toUpperCase()} ${dang(x[0],w)}: ${truoc[2]} và ${x[2]}. Kiểm lại số gõ đè, số đầu hoặc đổi lô.`); break; }
+        if(!truoc || x[1]>truoc[1]) truoc = x;
+      }
+    }
+    $('trung').textContent = bao.join(' ');
+  }
+
+  // chuyến đang hiện trên bảng mà được tích
+  const dangTich = ()=>[...document.querySelectorAll('input[data-danh]:checked')].map(o=>o.dataset.danh);
+  const anTrongNgay = ()=>gop().filter(f=>f.ngay===$('ngay').value && an[khoa(f)]);
+  function veThanhXoa(){
+    const n = dangTich().length, m = anTrongNgay();
+    const tc = document.querySelector('input[data-tatca]');
+    if(tc) tc.checked = n>0 && n===document.querySelectorAll('input[data-danh]').length;
+    $('thanhxoa').hidden = !gop().length;
+    $('xoachon').textContent = 'Xóa chuyến đã chọn'+(n?' ('+n+')':'');
+    $('xoachon').disabled = !n;
+    $('laylai').hidden = !m.length;
+    $('laylai').textContent = 'Lấy lại chuyến đã xóa ('+m.length+')';
+    $('daxoa').textContent = m.map(f=>f.flt||'SU chưa chọn').join(', ');
+  }
+  function veLo(coSo, dung, wt, ws){
+    const ten = {tem:'Tem', sieu:'Siêu'}, w = {tem:wt, sieu:ws};
+    $('dslo').innerHTML = ['tem','sieu'].flatMap(l=>lo[l].map((x,i)=>
+      `<span>${ten[l]}: hết ${dang(x.het,w[l])} → ${dang(x.moi,w[l])}${coSo ? dung[l].has(i) ? '' : ' (bảng ngày này chưa tới)' : ''} <button data-lo="${l}" data-i="${i}">Bỏ</button></span>`)).join('');
+  }
+  $('themlo').onclick = ()=>{
+    const l = $('loLoai').value, het = $('loHet').value.trim(), moi = $('loMoi').value.trim();
+    if(!/^\d{1,9}$/.test(het) || !/^\d{1,9}$/.test(moi)){ $('baolo').textContent = 'Gõ đủ số cuối của lô cũ và số đầu của lô mới.'; return; }
+    lo[l] = [...lo[l].filter(x=>x.het!==+het), {het:+het, moi:+moi}];   // cùng số hết lô thì thay
+    kho.ghi('temsieu_lo', lo);
+    $('loHet').value = ''; $('loMoi').value = ''; $('baolo').textContent = '';
+    ve();
+  };
+  $('dslo').onclick = e=>{
+    const {lo:l,i} = e.target.dataset; if(!l) return;
+    lo[l].splice(+i,1); kho.ghi('temsieu_lo', lo); ve();
+  };
+  $('xoachon').onclick = ()=>{
+    const ids = dangTich();
+    for(const f of gop().filter(f=>ids.includes(f.id))){
+      an[khoa(f)] = true;   // chỉ ẩn, giữ số sửa tay, lấy lại được (kể cả dòng SU)
+    }
+    danh.clear(); luuThem(); datSoSu(); ve();
+  };
+  $('laylai').onclick = ()=>{ for(const f of anTrongNgay()) delete an[khoa(f)]; luuThem(); ve(); };
 
   function veDinhMuc(){
     const nhom = [['Đồ uống',[['x11','1/1'],['x12','1/2'],['duCont','CONT'],['duKhac','Thiết bị khác'],['d11','1/1 đổi tổ'],['d12','1/2 đổi tổ']]],
@@ -659,7 +763,7 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
     try{
       const r = docChuyenBay(await docXlsx(buf));
       if(!r.ds.length) throw new Error(r.thieu.join(' · ') || 'Không thấy trang nào có cột Amenity và FLT NO');
-      tatCa = r.ds; thieu = r.thieu;
+      tatCa = r.ds; thieu = r.thieu; danh.clear();
       // ngày có trong file mới thì cập nhật giờ, chặng cho dòng SU đã chọn
       for(const t of them) if(t.nguon==='su' && tatCa.some(x=>x.ngay===t.ngay)) layGio(t);
       luuThem();
@@ -674,7 +778,7 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
 
   $('file').onchange = async e=>{ if(e.target.files[0]) napFile(await e.target.files[0].arrayBuffer()); };
   const xoaSo = ()=>{ $('tem').value = ''; $('sieu').value = ''; };
-  $('ngay').onchange = ()=>{ xoaSo(); datSoSu(); ve(); };
+  $('ngay').onchange = ()=>{ danh.clear(); xoaSo(); datSoSu(); ve(); };
   $('apsu').onclick = apSu;
   $('soSu').onkeydown = e=>{ if(e.key==='Enter') apSu(); };
   $('thutu').value = ['gio','loai','file'].includes(kho.doc('temsieu_kieuthutu')) ? kho.doc('temsieu_kieuthutu') : 'gio';
@@ -1114,7 +1218,7 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
     const dem={}; for(const d of con){ const v=vjChuyen(d).ngay; if(v) dem[v]=(dem[v]||0)+1; }
     const chinh=(Object.entries(dem).sort((a,b)=>b[1]-a[1])[0]||[$('ngay').value||homNay()])[0];
     tatCa=con.map((d,i)=>{ const f=vjChuyen(d); f.thuTu=i; if(!f.ngay){ f.ngay=chinh; d.nghi.add('ngay'); } d.f=f; return f; });
-    thieu=[];
+    thieu=[]; danh.clear();
     for(const t of them) if(t.nguon==='su' && tatCa.some(x=>x.ngay===t.ngay)) layGio(t);
     luuThem();
     $('tem').value=''; $('sieu').value=''; $('ngay').innerHTML='';
@@ -1158,15 +1262,24 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
     $('baothem').textContent = 'Đã thêm '+flt+'. Gõ số vào dòng đó trên bảng.'+(de?' Dòng cùng số hiệu trong file đã bị thay (bấm Xóa chuyến để lấy lại).':'');
   };
   $('bang').onchange = e=>{
-    const {id,k,f:ten} = e.target.dataset;
+    const {id,k,f:ten,danh:d,tatca} = e.target.dataset;
+    if(tatca || d){
+      const o = tatca ? [...document.querySelectorAll('input[data-danh]')] : [e.target];
+      for(const c of o){ c.checked = e.target.checked; c.checked ? danh.add(c.dataset.danh) : danh.delete(c.dataset.danh); }
+      return veThanhXoa();
+    }
     if(!id) return;
     if(ten){
       const fl = gop().find(x=>x.id===id), v = e.target.value.trim();
       if(!fl) return;
       const s = {...sua[khoa(fl)]};
-      if(v!=='' && !/^\d{1,4}$/.test(v)) return veGiuCho();
+      // ô "từ - đến": lấy số đầu tiên gõ vào; ô số lượng: tối đa 4 chữ số
+      const laTu = /Tu$/.test(ten);
+      const doc = v.match(laTu ? /^(\d{1,9})(?:\s*-\s*\d{1,9}(?:\s*,\s*\d{1,9}(?:\s*-\s*\d{1,9})?)*)?$/ : /^(\d{1,4})$/);
+      if(v!=='' && !doc){ veGiuCho(); if(laTu) $('loi').textContent = 'Không nhận "'+v+'": ô "từ - đến" chỉ gõ số đầu, viết liền, không dấu chấm, phẩy, cách.'; return; }
+      if(laTu && doc && +doc[1]===parseInt(e.target.defaultValue,10)) return veGiuCho();
       const cu = s[ten];
-      if(v==='') delete s[ten]; else s[ten] = +v;
+      if(v==='') delete s[ten]; else s[ten] = +doc[1];
       // đổi số lượng thì tem, siêu của nhóm đó tính lại, bỏ số tem, siêu đã gõ đè trước đó
       const nhomSua = ten.match(/^(du|dc)\d$/);
       if(nhomSua && s[ten]!==cu){ delete s[nhomSua[1]+'Tem']; delete s[nhomSua[1]+'Sieu']; }
