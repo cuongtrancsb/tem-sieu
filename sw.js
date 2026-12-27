@@ -1,12 +1,27 @@
 // Lưu sẵn mọi file vào máy để mất mạng vẫn chạy. Đổi nội dung thì tên bản đổi, máy tự tải lại.
-const BAN = 'temsieu-3e5b643254aa';
-const TEP = ["./", "index.html", "TEM_SIEU_DOC_ANH.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
-self.addEventListener('install', e => e.waitUntil(caches.open(BAN)
-  .then(c => c.addAll(TEP.map(t => new Request(t, {cache: 'reload'})))).then(() => self.skipWaiting())));
+const BAN = 'temsieu-6faa0ec2c314';
+const MA = '19e62d95c87ee4ce5e042dae4e99c5c107f55243831af0e7a97e596a79fc1ac6';
+const DOC = 'temsieu-doc-' + MA.slice(0, 12);
+const TENDOC = 'TEM_SIEU_DOC_ANH.js';
+const TEP = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+async function napDoc(){
+  const kho = await caches.open(DOC);
+  if (await kho.match(TENDOC)) return;
+  const cu = await caches.match(TENDOC, {ignoreSearch: true});
+  if (cu) {
+    const bam = await crypto.subtle.digest('SHA-256', await cu.clone().arrayBuffer());
+    if ([...new Uint8Array(bam)].map(x => x.toString(16).padStart(2, '0')).join('') === MA) return kho.put(TENDOC, cu);
+  }
+  await kho.add(new Request(TENDOC, {cache: 'reload'}));
+}
+self.addEventListener('install', e => e.waitUntil(Promise.all([
+  caches.open(BAN).then(c => c.addAll(TEP.map(t => new Request(t, {cache: 'reload'})))), napDoc()
+]).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
-  .then(ds => Promise.all(ds.filter(k => k.startsWith('temsieu-') && k !== BAN).map(k => caches.delete(k))))
+  .then(ds => Promise.all(ds.filter(k => k.startsWith('temsieu-') && k !== BAN && k !== DOC).map(k => caches.delete(k))))
   .then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.open(BAN).then(c => c.match(e.request, {ignoreSearch: true})).then(r => r || fetch(e.request)));
+  const tim = ten => caches.open(ten).then(c => c.match(e.request, {ignoreSearch: true}));
+  e.respondWith(tim(BAN).then(r => r || tim(DOC)).then(r => r || fetch(e.request)));
 });

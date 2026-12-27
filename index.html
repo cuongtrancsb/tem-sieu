@@ -1338,6 +1338,11 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
 </script>
 <div id="xoay">Xoay ngang điện thoại để xem bảng.<br>Không xoay được thì tắt khóa xoay màn hình.</div>
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('cai');</script>
-<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+<div class="khongin" style="font-size:12px;color:#666;margin:8px 0">Bản 27/12 15:55 <button id="capnhat" hidden onclick="location.reload()">Có bản mới, bấm để cập nhật</button></div>
+<script>if('serviceWorker' in navigator){
+const coCu = !!navigator.serviceWorker.controller;
+navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(coCu) document.getElementById('capnhat').hidden = false; });
+navigator.serviceWorker.register('sw.js').then(r=>document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) r.update().catch(()=>{}); }));
+}</script>
 </body>
 </html>
