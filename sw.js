@@ -1,5 +1,5 @@
 // Lưu sẵn mọi file vào máy để mất mạng vẫn chạy. Đổi nội dung thì tên bản đổi, máy tự tải lại.
-const BAN = 'temsieu-6ae45729cc76';
+const BAN = 'temsieu-bbff900f461d';
 const MA = '19e62d95c87ee4ce5e042dae4e99c5c107f55243831af0e7a97e596a79fc1ac6';
 const DOC = 'temsieu-doc-' + MA.slice(0, 12);
 const TENDOC = 'TEM_SIEU_DOC_ANH.js';

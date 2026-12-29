@@ -403,7 +403,13 @@ const thuocTinh = (s,ten)=>(s.match(new RegExp('(?:^|\\s)'+ten+'="([^"]*)"'))||[
 const soCot = ref=>[...ref.match(/^[A-Z]+/)[0]].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
 
 async function docXlsx(buf){
-  const lay = await giaiNen(buf);
+  const mo = await giaiNen(buf);
+  // Có phần mềm ghi thẻ kèm tiền tố (<x:row>): bỏ tiền tố của không gian tên bảng tính rồi mới đọc.
+  const lay = async ten=>{
+    const s = await mo(ten);
+    const m = s.match(/xmlns:([\w-]+)="http:\/\/schemas\.openxmlformats\.org\/spreadsheetml\/2006\/main"/);
+    return m ? s.replace(new RegExp('<(/?)'+m[1]+':','g'),'<$1') : s;
+  };
   const chung = [...(await lay('xl/sharedStrings.xml')).matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m=>chuTrong(m[1]));
   const rels = {};
   for(const m of (await lay('xl/_rels/workbook.xml.rels')).matchAll(/<Relationship\s([^>]*?)\/?>/g))
@@ -445,6 +451,16 @@ const acTuO = v=>{
 };
 const laySo = v=>{ if(typeof v==='number') return v; const m = String(v??'').match(/\d+/); return m ? +m[0] : 0; };
 
+// Ngày chỉ có dd/mm: lấy năm gần hôm nay nhất. Ngày không có thật (31/02) trả về null.
+// Chỉ nhận dấu "/". Dòng không có chuyến phải đủ 2+2 chữ số, để ghi chú kiểu "24/7" không thành ngày.
+function ngayThieuNam(chu, coChuyen, nay=new Date()){
+  const m = chu.match(coChuyen ? /^(\d{1,2})\/(\d{1,2})$/ : /^(\d\d)\/(\d\d)$/);
+  if(!m) return null;
+  const d = +m[1], t = +m[2], lech = t-(nay.getMonth()+1);
+  const x = new Date(Date.UTC(nay.getFullYear()+(lech>6?-1:lech<-6?1:0), t-1, d));
+  return x.getUTCMonth()===t-1 && x.getUTCDate()===d ? x.toISOString().slice(0,10) : null;
+}
+
 function docChuyenBay(sheets){
   const ds = [], thieu = [];
   for(const sh of sheets){
@@ -473,7 +489,9 @@ function docChuyenBay(sheets){
         if(oNgay>40000) ngay = ngayTruoc = ngayTuSo(oNgay);
       } else if(chu){
         const m = chu.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+        const ngan = ngayThieuNam(chu, !!flt);
         if(m) ngay = ngayTruoc = m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+        else if(ngan) ngay = ngayTruoc = ngan;
         else if(flt || /\d{1,2}[\/.-]\d{1,2}/.test(chu)){
           ngay = ngayTruoc = null;   // không đoán: các dòng dưới không được nhận ngày cũ
           thieu.push(sh.ten+' dòng '+(i+1)+': không đọc được ngày "'+chu+'"');
@@ -1347,7 +1365,7 @@ ${oBang}<td class="ct">${ct}</td></tr>`;
 </script>
 <div id="xoay">Xoay ngang điện thoại để xem bảng.<br>Không xoay được thì tắt khóa xoay màn hình.</div>
 <script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('cai');</script>
-<div class="khongin" style="font-size:12px;color:#666;margin:8px 0">Bản 27/12 16:45 <button id="capnhat" hidden onclick="location.reload()">Có bản mới, bấm để cập nhật</button></div>
+<div class="khongin" style="font-size:12px;color:#666;margin:8px 0">Bản 29/12 18:02 <button id="capnhat" hidden onclick="location.reload()">Có bản mới, bấm để cập nhật</button></div>
 <script>if('serviceWorker' in navigator){
 const coCu = !!navigator.serviceWorker.controller;
 navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(coCu) document.getElementById('capnhat').hidden = false; });
